@@ -18,6 +18,8 @@ class _MosquesScreenState extends State<MosquesScreen> {
   List<Mosque>? _mosques;
   String? _error;
   bool _loading = false;
+  bool _fromCache = false;
+  DateTime? _cachedAt;
 
   @override
   void initState() {
@@ -32,12 +34,16 @@ class _MosquesScreenState extends State<MosquesScreen> {
     });
     try {
       await _prayer.ensureLoaded();
-      final mosques = await MosqueService.instance.nearby(
+      final result = await MosqueService.instance.nearby(
         latitude: _prayer.latitude,
         longitude: _prayer.longitude,
       );
       if (!mounted) return;
-      setState(() => _mosques = mosques);
+      setState(() {
+        _mosques = result.mosques;
+        _fromCache = result.fromCache;
+        _cachedAt = result.cachedAt;
+      });
     } catch (error) {
       if (!mounted) return;
       setState(() => _error = '$error');
@@ -98,10 +104,36 @@ class _MosquesScreenState extends State<MosquesScreen> {
             }
             return ListView.separated(
               padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
-              itemCount: mosques.length + 1,
+              itemCount: mosques.length + (_fromCache ? 2 : 1),
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (context, index) {
-                if (index == mosques.length) {
+                if (_fromCache && index == 0) {
+                  return Container(
+                    padding: const EdgeInsets.all(12),
+                    margin: const EdgeInsets.only(bottom: 8),
+                    decoration: BoxDecoration(
+                      color: AppPalette.gold.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.cloud_off, size: 18, color: AppPalette.gold),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'نتيجة محفوظة من آخر مرة اتصلت بالإنترنت'
+                            '${_cachedAt == null ? '' : ' (${_cachedAt!.day}/${_cachedAt!.month}/${_cachedAt!.year})'}'
+                            ' — ممكن تكون المساجد الجديدة مش موجودة.',
+                            style: const TextStyle(
+                                fontFamily: AppText.ui, fontSize: 11, height: 1.6),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+                final offset = _fromCache ? 1 : 0;
+                if (index == mosques.length + offset - 1) {
                   return Padding(
                     padding: const EdgeInsets.only(top: 10),
                     child: Text(
@@ -115,7 +147,7 @@ class _MosquesScreenState extends State<MosquesScreen> {
                     ),
                   );
                 }
-                final mosque = mosques[index];
+                final mosque = mosques[index - offset];
                 return Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(

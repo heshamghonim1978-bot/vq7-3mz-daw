@@ -75,6 +75,14 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
     );
   }
 
+  void _showTafsirDownload() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => TafsirDownloadSheet(surah: widget.surahNumber),
+    );
+  }
+
   void _openAyahSheet(int ayah) {
     Settings.instance.savePosition(widget.surahNumber, ayah);
     showModalBottomSheet<void>(
@@ -156,6 +164,11 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
             tooltip: 'تشغيل السورة',
             onPressed: _playSurah,
             icon: const Icon(Icons.headphones),
+          ),
+          IconButton(
+            tooltip: 'تحميل تفسير السورة',
+            onPressed: () => _showTafsirDownload(),
+            icon: const Icon(Icons.download_outlined),
           ),
         ],
       ),
@@ -261,7 +274,10 @@ class _TafsirViewState extends State<_TafsirView> {
                 children: [
                   const Icon(Icons.wifi_off, size: 32),
                   const SizedBox(height: 12),
-                  const Text('التفسير يحتاج اتصالًا بالإنترنت', textAlign: TextAlign.center),
+                  const Text(
+                    'التفسير غير محفوظ لهذه السورة ومحتاج إنترنت',
+                    textAlign: TextAlign.center,
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     '${snapshot.error}',
@@ -288,6 +304,175 @@ class _TafsirViewState extends State<_TafsirView> {
           ],
         );
       },
+    );
+  }
+}
+
+/// تحميل تفسير سورة كاملة وحفظه على الجهاز، أو مسحه.
+class TafsirDownloadSheet extends StatefulWidget {
+  const TafsirDownloadSheet({super.key, required this.surah});
+
+  final int surah;
+
+  @override
+  State<TafsirDownloadSheet> createState() => _TafsirDownloadSheetState();
+}
+
+class _TafsirDownloadSheetState extends State<TafsirDownloadSheet> {
+  final Map<String, bool> _saved = {};
+  final Map<String, double> _progress = {};
+  final Map<String, String> _errors = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _check();
+  }
+
+  Future<void> _check() async {
+    for (final source in kTafsirSources) {
+      final saved = await TafsirService.instance.isSurahSaved(source, widget.surah);
+      if (!mounted) return;
+      setState(() => _saved[source.id] = saved);
+    }
+  }
+
+  Future<void> _download(TafsirSource source) async {
+    setState(() {
+      _progress[source.id] = 0.01;
+      _errors.remove(source.id);
+    });
+    try {
+      await TafsirService.instance.downloadSurah(
+        source,
+        widget.surah,
+        onProgress: (value) {
+          if (mounted) setState(() => _progress[source.id] = value);
+        },
+      );
+      if (!mounted) return;
+      setState(() {
+        _progress.remove(source.id);
+        _saved[source.id] = true;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _progress.remove(source.id);
+        _errors[source.id] = '$error';
+      });
+    }
+  }
+
+  Future<void> _delete(TafsirSource source) async {
+    await TafsirService.instance.deleteSurah(source, widget.surah);
+    if (!mounted) return;
+    setState(() => _saved[source.id] = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'تفسير السورة بدون إنترنت',
+              style: TextStyle(
+                  fontFamily: AppText.ui, fontSize: 17, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'التحميل مرة واحدة لكل سورة، ويُحفظ على الجهاز ويعمل بعدها بدون نت.',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 14),
+            for (final source in kTafsirSources) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                margin: const EdgeInsets.only(bottom: 10),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: theme.dividerColor),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(source.name,
+                                  style: const TextStyle(
+                                      fontFamily: AppText.ui,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600)),
+                              Text(source.author,
+                                  style: theme.textTheme.bodySmall),
+                            ],
+                          ),
+                        ),
+                        if (_progress[source.id] != null)
+                          const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        else if (_saved[source.id] ?? false)
+                          Row(
+                            children: [
+                              const Icon(Icons.check_circle,
+                                  color: AppPalette.gold, size: 20),
+                              IconButton(
+                                tooltip: 'مسح',
+                                onPressed: () => _delete(source),
+                                icon: const Icon(Icons.delete_outline, size: 18),
+                              ),
+                            ],
+                          )
+                        else
+                          TextButton.icon(
+                            onPressed: () => _download(source),
+                            icon: const Icon(Icons.download, size: 16),
+                            label: const Text('تحميل',
+                                style: TextStyle(fontFamily: AppText.ui)),
+                          ),
+                      ],
+                    ),
+                    if (_progress[source.id] != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: LinearProgressIndicator(
+                          value: _progress[source.id]! <= 0.01
+                              ? null
+                              : _progress[source.id],
+                          color: AppPalette.gold,
+                          minHeight: 4,
+                        ),
+                      ),
+                    if (_errors[source.id] != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          _errors[source.id]!,
+                          style: TextStyle(
+                              fontFamily: AppText.ui,
+                              fontSize: 11,
+                              color: theme.colorScheme.error),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

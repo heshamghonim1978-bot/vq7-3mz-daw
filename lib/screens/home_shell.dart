@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../core/design.dart';
 import '../data/adhkar_repository.dart';
 import '../data/quran_repository.dart';
+import '../services/connectivity_service.dart';
 import '../widgets/app_icons.dart';
+import '../widgets/offline_banner.dart';
 import '../widgets/mini_player.dart';
 import 'adhkar_screen.dart';
 import 'home_screen.dart';
@@ -18,15 +20,34 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
   bool _ready = false;
   String? _error;
+  final ConnectivityService _connectivity = ConnectivityService.instance;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _connectivity.start();
     _warmUp();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _connectivity.start();
+      _connectivity.check();
+    } else if (state == AppLifecycleState.paused) {
+      _connectivity.stop();
+    }
   }
 
   Future<void> _warmUp() async {
@@ -95,14 +116,21 @@ class _HomeShellState extends State<HomeShell> {
       );
     }
     return Scaffold(
-      body: IndexedStack(
-        index: _index,
+      body: Column(
         children: [
-          HomeScreen(onSelectTab: (value) => setState(() => _index = value)),
-          const QuranScreen(),
-          const RadioScreen(),
-          const AdhkarScreen(),
-          const MoreScreen(),
+          const OfflineBanner(),
+          Expanded(
+            child: IndexedStack(
+              index: _index,
+              children: [
+                HomeScreen(onSelectTab: (value) => setState(() => _index = value)),
+                const QuranScreen(),
+                const RadioScreen(),
+                const AdhkarScreen(),
+                const MoreScreen(),
+              ],
+            ),
+          ),
         ],
       ),
       bottomNavigationBar: Column(
