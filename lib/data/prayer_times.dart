@@ -40,8 +40,9 @@ class PrayerTimes {
     required double latitude,
     required double longitude,
     required DateTime date,
+    double? utcOffsetHours,
   }) {
-    final tz = date.timeZoneOffset.inMinutes / 60.0;
+    final tz = utcOffsetHours ?? date.timeZoneOffset.inMinutes / 60.0;
     final jd = _julian(date.year, date.month, date.day) - longitude / (15 * 24);
     final sun = _sunPosition(jd);
     final decl = sun.$1;

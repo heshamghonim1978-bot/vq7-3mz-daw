@@ -9,6 +9,7 @@ void main() {
         latitude: 30.0444,
         longitude: 31.2357,
         date: DateTime(2026, 12, 21),
+        utcOffsetHours: 2,
       );
       final expected = <Prayer, String>{
         Prayer.fajr: '05:14',
@@ -51,9 +52,14 @@ void main() {
     expect(qiblaBearing(30.0444, 31.2357), closeTo(136.14, 0.5));
   });
 
-  test('اتجاه القبلة من مكة نحو الكعبة ≈ 0 درجة', () {
-    final bearing = qiblaBearing(21.5, 39.8);
-    expect(bearing < 3 || bearing > 357, isTrue);
+  test('نقطة شمال الكعبة على نفس خط الطول تتجه جنوبًا (180°)', () {
+    final bearing = qiblaBearing(30.0, 39.8262);
+    expect(bearing, closeTo(180, 1));
+  });
+
+  test('المسافة من القاهرة إلى مكة في حدود معقولة', () {
+    final km = distanceKm(30.0444, 31.2357, 21.4225, 39.8262);
+    expect(km, inInclusiveRange(1200, 1400));
   });
 
   test('تحويل التاريخ الهجري (حساب فلكي)', () {
