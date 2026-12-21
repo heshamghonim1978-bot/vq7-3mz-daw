@@ -1,11 +1,13 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_compass/flutter_compass.dart';
-import 'package:geolocator/geolocator.dart';
 
+import '../core/design.dart';
 import '../data/prayer_times.dart';
+import '../services/prayer_controller.dart';
+import '../widgets/app_icons.dart';
+import '../widgets/countdown_ring.dart';
 
 class PrayerScreen extends StatefulWidget {
   const PrayerScreen({super.key});
@@ -15,24 +17,15 @@ class PrayerScreen extends StatefulWidget {
 }
 
 class _PrayerScreenState extends State<PrayerScreen> {
-  static const _fallbackLat = 30.0444;
-  static const _fallbackLon = 31.2357;
-
-  double _lat = _fallbackLat;
-  double _lon = _fallbackLon;
-  String _locationLabel = 'القاهرة (موقع افتراضي)';
-  bool _loading = true;
-  String? _locationError;
-  PrayerTimes? _times;
-  DateTime _now = DateTime.now();
+  final PrayerController _prayer = PrayerController.instance;
   double? _heading;
-  StreamSubscription<CompassEvent>? _compass;
-  Timer? _clock;
+  dynamic _compass;
 
   @override
   void initState() {
     super.initState();
-    _locate();
+    _prayer.addListener(_onChanged);
+    _prayer.ensureLoaded();
     try {
       _compass = FlutterCompass.events?.listen((event) {
         if (!mounted) return;
@@ -41,78 +34,33 @@ class _PrayerScreenState extends State<PrayerScreen> {
     } catch (_) {
       _compass = null;
     }
-    _clock = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _now = DateTime.now());
-    });
   }
 
   @override
   void dispose() {
-    _compass?.cancel();
-    _clock?.cancel();
+    _prayer.removeListener(_onChanged);
+    try {
+      _compass?.cancel();
+    } catch (_) {}
     super.dispose();
   }
 
-  Future<void> _locate() async {
-    if (!mounted) return;
-    setState(() {
-      _loading = true;
-      _locationError = null;
-    });
-    try {
-      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        throw Exception('خدمة الموقع مغلقة في الجهاز');
-      }
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        throw Exception('لم يُسمح بالوصول إلى الموقع');
-      }
-      final position =
-          await Geolocator.getCurrentPosition().timeout(const Duration(seconds: 25));
-      _lat = position.latitude;
-      _lon = position.longitude;
-      _locationLabel = 'موقعك الحالي (${_lat.toStringAsFixed(3)}, ${_lon.toStringAsFixed(3)})';
-    } catch (error) {
-      _locationError = '$error';
-    }
-    _recalculate();
-  }
-
-  void _recalculate() {
-    final times = PrayerTimes.compute(
-      latitude: _lat,
-      longitude: _lon,
-      date: DateTime.now(),
-    );
-    if (!mounted) return;
-    setState(() {
-      _times = times;
-      _loading = false;
-    });
+  void _onChanged() {
+    if (mounted) setState(() {});
   }
 
   String _two(int value) => value.toString().padLeft(2, '0');
 
-  String _format(DateTime? time) => time == null ? '—' : '${_two(time.hour)}:${_two(time.minute)}';
+  String _format(DateTime? time) =>
+      time == null ? '—' : '${_two(time.hour)}:${_two(time.minute)}';
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final times = _times;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final times = _prayer.times;
     final hijri = HijriDate.fromGregorian(DateTime.now());
-    final next = times?.nextPrayer(_now);
-    final nextTime = next == null ? null : times?[next];
-    var countdown = '';
-    if (nextTime != null) {
-      var diff = nextTime.difference(_now);
-      if (diff.isNegative) diff = diff + const Duration(days: 1);
-      countdown = 'بعد ${diff.inHours} س ${_two(diff.inMinutes % 60)} د';
-    }
+    final next = _prayer.nextPrayer;
+    final qibla = qiblaBearing(_prayer.latitude, _prayer.longitude);
 
     return Scaffold(
       appBar: AppBar(
@@ -120,64 +68,90 @@ class _PrayerScreenState extends State<PrayerScreen> {
         actions: [
           IconButton(
             tooltip: 'تحديث الموقع',
-            onPressed: _locate,
+            onPressed: _prayer.refresh,
             icon: const Icon(Icons.my_location),
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-        children: [
-          Card(
-            color: theme.colorScheme.primary,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      body: IslamicPattern(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [AppPalette.green, AppPalette.greenDeep],
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                ),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: AppPalette.gold.withValues(alpha: 0.25)),
+              ),
+              child: Row(
                 children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.calendar_month, color: Colors.white70, size: 18),
-                      const SizedBox(width: 6),
-                      Text(
-                        hijri.label,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                      ),
-                    ],
+                  CountdownRing(
+                    progress: _prayer.progressToNext,
+                    label: next?.arabic ?? '—',
+                    subLabel: '${_prayer.remainingToNext.inHours} س '
+                        '${_prayer.remainingToNext.inMinutes % 60} د',
+                    size: 116,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'التاريخ الهجري بالحساب الفلكي، وقد يختلف يومًا عن الرؤية الشرعية',
-                    style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 11),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(hijri.label,
+                            style: const TextStyle(
+                                fontFamily: AppText.ui,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: AppPalette.paper)),
+                        const SizedBox(height: 4),
+                        Text(
+                          'التاريخ الهجري بالحساب الفلكي وقد يختلف يومًا',
+                          style: TextStyle(
+                              fontFamily: AppText.ui,
+                              fontSize: 10,
+                              color: AppPalette.paper.withValues(alpha: 0.6)),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          _prayer.locationLabel,
+                          style: TextStyle(
+                              fontFamily: AppText.ui,
+                              fontSize: 11,
+                              color: AppPalette.paper.withValues(alpha: 0.85)),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 14),
-                  Text(
-                    next == null ? 'جارٍ الحساب…' : 'الصلاة القادمة: ${next.arabic} ${_format(nextTime)}',
-                    style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(countdown, style: const TextStyle(color: Colors.white70)),
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.place_outlined),
-                  title: Text(_locationLabel, style: const TextStyle(fontSize: 14)),
-                  subtitle: _locationError == null
-                      ? const Text('طريقة الحساب: الهيئة المصرية العامة للمساحة')
-                      : Text('${_locationError!} — النتائج محسوبة على القاهرة'),
+            const SizedBox(height: 14),
+            if (_prayer.loading) const LinearProgressIndicator(minHeight: 2),
+            if (_prayer.error != null)
+              Card(
+                color: isDark ? AppPalette.green : Colors.white,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.location_off_outlined, size: 20),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '${_prayer.error!} — النتائج محسوبة على القاهرة',
+                          style: const TextStyle(fontFamily: AppText.ui, fontSize: 12),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                if (_loading) const LinearProgressIndicator(),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          if (times != null)
+              ),
+            const SizedBox(height: 6),
             Card(
               child: Column(
                 children: [
@@ -192,72 +166,99 @@ class _PrayerScreenState extends State<PrayerScreen> {
                     ListTile(
                       dense: true,
                       leading: Icon(
-                        prayer == Prayer.sunrise ? Icons.wb_twilight : Icons.access_time,
-                        color: prayer == next ? theme.colorScheme.secondary : null,
+                        prayer == Prayer.sunrise
+                            ? Icons.wb_twilight
+                            : Icons.access_time,
+                        color: prayer == next ? AppPalette.gold : null,
+                        size: 20,
                       ),
                       title: Text(
                         prayer.arabic,
                         style: TextStyle(
-                          fontWeight: prayer == next ? FontWeight.bold : FontWeight.normal,
+                          fontFamily: AppText.ui,
+                          fontWeight: prayer == next
+                              ? FontWeight.w700
+                              : FontWeight.normal,
                         ),
                       ),
                       trailing: Text(
-                        _format(times[prayer]),
+                        _format(times?[prayer]),
                         style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: prayer == next ? FontWeight.bold : FontWeight.normal,
-                          color: prayer == next ? theme.colorScheme.secondary : null,
+                          fontFamily: AppText.ui,
+                          fontSize: 15,
+                          fontWeight: prayer == next
+                              ? FontWeight.w700
+                              : FontWeight.normal,
+                          color: prayer == next ? AppPalette.gold : null,
                         ),
                       ),
                     ),
                 ],
               ),
             ),
-          const SizedBox(height: 8),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  const Text('اتجاه القبلة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 180,
-                    child: Stack(
-                      alignment: Alignment.center,
+            const SizedBox(height: 14),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.explore_outlined, size: 170, color: theme.hintColor.withValues(alpha: 0.4)),
-                        Transform.rotate(
-                          angle: (_heading == null
-                                  ? 0
-                                  : ((qiblaBearing(_lat, _lon) - _heading!) * math.pi / 180)),
-                          child: Icon(
-                            Icons.navigation,
-                            size: 96,
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
+                        AppIcon(AppIcons.qibla,
+                            size: 18,
+                            color: isDark ? AppPalette.gold : AppPalette.green),
+                        const SizedBox(width: 8),
+                        const Text('اتجاه القبلة',
+                            style: TextStyle(
+                                fontFamily: AppText.ui,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15)),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'القبلة على ${qiblaBearing(_lat, _lon).toStringAsFixed(1)}° من الشمال',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _heading == null
-                        ? 'البوصلة غير متاحة على هذا الجهاز — استخدم الرقم أعلاه مع بوصلة الجهاز'
-                        : 'وجّه أعلى الشاشة إلى الشمال ثم اتبع السهم',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 170,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Icon(Icons.circle_outlined,
+                              size: 160,
+                              color: (isDark ? AppPalette.gold : AppPalette.green)
+                                  .withValues(alpha: 0.25)),
+                          Transform.rotate(
+                            angle: _heading == null
+                                ? 0
+                                : (qibla - _heading!) * math.pi / 180,
+                            child: Icon(
+                              Icons.navigation,
+                              size: 92,
+                              color: isDark ? AppPalette.gold : AppPalette.green,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'القبلة على ${qibla.toStringAsFixed(1)}° من الشمال',
+                      style: const TextStyle(
+                          fontFamily: AppText.ui, fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _heading == null
+                          ? 'البوصلة غير متاحة على هذا الجهاز — استخدم الرقم مع بوصلة الجهاز'
+                          : 'وجّه أعلى الشاشة إلى الشمال ثم اتبع السهم',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

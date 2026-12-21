@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/design.dart';
 import '../data/quran_audio.dart';
 import '../data/quran_repository.dart';
 import '../services/settings.dart';
@@ -93,9 +94,9 @@ class _QuranScreenState extends State<QuranScreen> {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
+                              fontFamily: AppText.quran,
                               fontSize: 16,
-                              height: 1.8,
-                              fontFamilyFallback: ['Noto Naskh Arabic'],
+                              height: 1.9,
                             ),
                           ),
                           subtitle: Text(repo.surah(hit.surah).name),

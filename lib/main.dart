@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
-import 'core/theme.dart';
+import 'core/design.dart';
 import 'screens/home_shell.dart';
 import 'services/settings.dart';
 
@@ -84,9 +84,16 @@ class NoorApp extends StatelessWidget {
             GlobalCupertinoLocalizations.delegate,
           ],
           builder: (context, child) {
-            return Directionality(
-              textDirection: TextDirection.rtl,
-              child: child ?? const SizedBox.shrink(),
+            return ValueListenableBuilder<double>(
+              valueListenable: textScale,
+              builder: (context, scale, _) => MediaQuery.withClampedTextScaling(
+                minScaleFactor: scale,
+                maxScaleFactor: scale,
+                child: Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: child ?? const SizedBox.shrink(),
+                ),
+              ),
             );
           },
           home: const _BootGate(),

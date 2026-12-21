@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../core/design.dart';
 import '../data/adhkar_repository.dart';
 import '../data/quran_repository.dart';
+import '../widgets/app_icons.dart';
+import '../widgets/mini_player.dart';
 import 'adhkar_screen.dart';
-import 'prayer_screen.dart';
+import 'home_screen.dart';
+import 'more_screen.dart';
 import 'quran_screen.dart';
 import 'radio_screen.dart';
 
@@ -53,17 +57,21 @@ class _HomeShellState extends State<HomeShell> {
               children: [
                 const Icon(Icons.error_outline, size: 42),
                 const SizedBox(height: 16),
-                const Text(
-                  'تعذّر تحميل المحتوى',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
+                const Text('تعذّر تحميل المحتوى',
+                    style: TextStyle(
+                        fontFamily: AppText.ui,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
-                Text(_error!, textAlign: TextAlign.center),
+                Text(_error!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontFamily: AppText.ui)),
                 const SizedBox(height: 20),
                 FilledButton.icon(
                   onPressed: _warmUp,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('إعادة المحاولة'),
+                  label: const Text('إعادة المحاولة',
+                      style: TextStyle(fontFamily: AppText.ui)),
                 ),
               ],
             ),
@@ -77,9 +85,10 @@ class _HomeShellState extends State<HomeShell> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              CircularProgressIndicator(),
+              CircularProgressIndicator(color: AppPalette.gold),
               SizedBox(height: 16),
-              Text('جارٍ تجهيز المصحف والأذكار…'),
+              Text('جارٍ تجهيز المصحف والأذكار…',
+                  style: TextStyle(fontFamily: AppText.ui)),
             ],
           ),
         ),
@@ -88,36 +97,58 @@ class _HomeShellState extends State<HomeShell> {
     return Scaffold(
       body: IndexedStack(
         index: _index,
-        children: const [
-          RadioScreen(),
-          QuranScreen(),
-          AdhkarScreen(),
-          PrayerScreen(),
+        children: [
+          HomeScreen(onSelectTab: (value) => setState(() => _index = value)),
+          const QuranScreen(),
+          const RadioScreen(),
+          const AdhkarScreen(),
+          const MoreScreen(),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (value) => setState(() => _index = value),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.radio_outlined),
-            selectedIcon: Icon(Icons.radio),
-            label: 'الإذاعات',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.menu_book_outlined),
-            selectedIcon: Icon(Icons.menu_book),
-            label: 'المصحف',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.favorite_outline),
-            selectedIcon: Icon(Icons.favorite),
-            label: 'الأذكار',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.mosque_outlined),
-            selectedIcon: Icon(Icons.mosque),
-            label: 'المواقيت',
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MiniPlayerBar(onOpen: () => FullPlayerSheet.show(context)),
+          NavigationBar(
+            selectedIndex: _index,
+            onDestinationSelected: (value) => setState(() => _index = value),
+            destinations: [
+              NavigationDestination(
+                icon: AppIcon(AppIcons.home,
+                    size: 24, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                selectedIcon:
+                    AppIcon(AppIcons.home, size: 24, color: Theme.of(context).colorScheme.primary),
+                label: 'الرئيسية',
+              ),
+              NavigationDestination(
+                icon: AppIcon(AppIcons.quran,
+                    size: 24, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                selectedIcon:
+                    AppIcon(AppIcons.quran, size: 24, color: Theme.of(context).colorScheme.primary),
+                label: 'المصحف',
+              ),
+              NavigationDestination(
+                icon: AppIcon(AppIcons.radio,
+                    size: 24, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                selectedIcon:
+                    AppIcon(AppIcons.radio, size: 24, color: Theme.of(context).colorScheme.primary),
+                label: 'الإذاعات',
+              ),
+              NavigationDestination(
+                icon: AppIcon(AppIcons.adhkar,
+                    size: 24, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                selectedIcon:
+                    AppIcon(AppIcons.adhkar, size: 24, color: Theme.of(context).colorScheme.primary),
+                label: 'الأذكار',
+              ),
+              NavigationDestination(
+                icon: AppIcon(AppIcons.more,
+                    size: 24, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                selectedIcon:
+                    AppIcon(AppIcons.more, size: 24, color: Theme.of(context).colorScheme.primary),
+                label: 'المزيد',
+              ),
+            ],
           ),
         ],
       ),

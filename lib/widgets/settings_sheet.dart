@@ -1,0 +1,98 @@
+import 'package:flutter/material.dart';
+
+import '../core/design.dart';
+import '../main.dart' show themeModeNotifier;
+import '../services/settings.dart';
+
+/// لوحة الإعدادات: الوضع الليلي/النهاري وحجم الخط.
+class SettingsSheet extends StatelessWidget {
+  const SettingsSheet({super.key});
+
+  static Future<void> show(BuildContext context) {
+    return showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => const SettingsSheet(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = Settings.instance;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('الإعدادات',
+                style: TextStyle(
+                    fontFamily: AppText.ui,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700)),
+            const SizedBox(height: 18),
+            const Text('المظهر',
+                style: TextStyle(fontFamily: AppText.ui, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            ValueListenableBuilder<ThemeMode>(
+              valueListenable: themeModeNotifier,
+              builder: (context, mode, _) {
+                return SegmentedButton<ThemeMode>(
+                  segments: const [
+                    ButtonSegment(value: ThemeMode.light, label: Text('نهاري')),
+                    ButtonSegment(value: ThemeMode.dark, label: Text('ليلي')),
+                    ButtonSegment(value: ThemeMode.system, label: Text('الجهاز')),
+                  ],
+                  selected: {mode},
+                  onSelectionChanged: (value) async {
+                    final selected = value.first;
+                    themeModeNotifier.value = selected;
+                    await settings.setThemeMode(switch (selected) {
+                      ThemeMode.light => ThemeModeKey.light,
+                      ThemeMode.dark => ThemeModeKey.dark,
+                      ThemeMode.system => ThemeModeKey.system,
+                    });
+                  },
+                );
+              },
+            ),
+            const SizedBox(height: 22),
+            const Text('حجم الخط',
+                style: TextStyle(fontFamily: AppText.ui, fontWeight: FontWeight.w600)),
+            ValueListenableBuilder<double>(
+              valueListenable: textScale,
+              builder: (context, scale, _) {
+                return Row(
+                  children: [
+                    const Text('أ', style: TextStyle(fontFamily: AppText.ui, fontSize: 13)),
+                    Expanded(
+                      child: Slider(
+                        value: scale,
+                        min: 0.85,
+                        max: 1.35,
+                        divisions: 10,
+                        label: '${(scale * 100).round()}%',
+                        onChanged: (value) => textScale.value = value,
+                      ),
+                    ),
+                    const Text('أ',
+                        style: TextStyle(
+                            fontFamily: AppText.ui,
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold)),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'النص القرآني يستخدم خط أميري قرآن المدمج، والواجهة خط تجوال.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

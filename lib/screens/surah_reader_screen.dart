@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../core/theme.dart';
+import '../core/design.dart';
 import '../data/quran_audio.dart';
 import '../data/quran_repository.dart';
 import '../data/tafsir_service.dart';
