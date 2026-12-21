@@ -27,6 +27,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
   DateTime _now = DateTime.now();
   double? _heading;
   StreamSubscription<CompassEvent>? _compass;
+  Timer? _clock;
 
   @override
   void initState() {
@@ -40,7 +41,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
     } catch (_) {
       _compass = null;
     }
-    Timer.periodic(const Duration(seconds: 1), (_) {
+    _clock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() => _now = DateTime.now());
     });
   }
@@ -48,10 +49,12 @@ class _PrayerScreenState extends State<PrayerScreen> {
   @override
   void dispose() {
     _compass?.cancel();
+    _clock?.cancel();
     super.dispose();
   }
 
   Future<void> _locate() async {
+    if (!mounted) return;
     setState(() {
       _loading = true;
       _locationError = null;
@@ -86,6 +89,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
       longitude: _lon,
       date: DateTime.now(),
     );
+    if (!mounted) return;
     setState(() {
       _times = times;
       _loading = false;
