@@ -17,6 +17,7 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
   bool _ready = false;
+  String? _error;
 
   @override
   void initState() {
@@ -25,15 +26,51 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   Future<void> _warmUp() async {
-    await Future.wait([
-      QuranRepository.instance.load(),
-      AdhkarRepository.instance.load(),
-    ]);
-    if (mounted) setState(() => _ready = true);
+    setState(() {
+      _error = null;
+      _ready = false;
+    });
+    try {
+      await Future.wait([
+        QuranRepository.instance.load(),
+        AdhkarRepository.instance.load(),
+      ]).timeout(const Duration(seconds: 25));
+      if (mounted) setState(() => _ready = true);
+    } catch (error) {
+      if (mounted) setState(() => _error = '$error');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_error != null) {
+      return Scaffold(
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.error_outline, size: 42),
+                const SizedBox(height: 16),
+                const Text(
+                  'تعذّر تحميل المحتوى',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                Text(_error!, textAlign: TextAlign.center),
+                const SizedBox(height: 20),
+                FilledButton.icon(
+                  onPressed: _warmUp,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('إعادة المحاولة'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     if (!_ready) {
       return const Scaffold(
         body: Center(

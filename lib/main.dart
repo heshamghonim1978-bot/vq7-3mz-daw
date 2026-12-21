@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:just_audio_background/just_audio_background.dart';
@@ -9,21 +11,55 @@ import 'services/settings.dart';
 final ValueNotifier<ThemeMode> themeModeNotifier =
     ValueNotifier<ThemeMode>(ThemeMode.system);
 
-Future<void> main() async {
+/// حالة التجهيز الأولى. الشاشة تظهر فورًا، والتجهيز يجري بعدها حتى لا يظهر
+/// التطبيق فارغًا لو تأخر أي شيء.
+final ValueNotifier<bool> bootReady = ValueNotifier<bool>(false);
+final ValueNotifier<String?> bootError = ValueNotifier<String?>(null);
+final ValueNotifier<bool> backgroundAudioReady = ValueNotifier<bool>(false);
+
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  await JustAudioBackground.init(
-    androidNotificationChannelId: 'eg.noorquran.audio',
-    androidNotificationChannelName: 'تشغيل الصوت',
-    androidNotificationOngoing: true,
-    androidStopForegroundOnPause: true,
-  );
-  final settings = await Settings.load();
-  themeModeNotifier.value = switch (settings.themeMode) {
-    ThemeModeKey.light => ThemeMode.light,
-    ThemeModeKey.dark => ThemeMode.dark,
-    ThemeModeKey.system => ThemeMode.system,
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    bootError.value ??= 'خطأ داخلي: ${details.exceptionAsString()}';
   };
+  ErrorWidget.builder = (details) => _ErrorCard(
+        message: 'تعذّر عرض هذا الجزء: ${details.exceptionAsString()}',
+      );
   runApp(const NoorApp());
+  unawaited(bootstrap());
+}
+
+Future<void> bootstrap() async {
+  bootReady.value = false;
+  bootError.value = null;
+
+  try {
+    final settings = await Settings.load().timeout(const Duration(seconds: 10));
+    themeModeNotifier.value = switch (settings.themeMode) {
+      ThemeModeKey.light => ThemeMode.light,
+      ThemeModeKey.dark => ThemeMode.dark,
+      ThemeModeKey.system => ThemeMode.system,
+    };
+  } catch (error) {
+    bootError.value = 'تعذّر تحميل الإعدادات: $error';
+  }
+
+  try {
+    await JustAudioBackground.init(
+      androidNotificationChannelId: 'eg.noorquran.audio',
+      androidNotificationChannelName: 'تشغيل الصوت',
+      androidNotificationOngoing: true,
+      androidStopForegroundOnPause: true,
+    ).timeout(const Duration(seconds: 10));
+    backgroundAudioReady.value = true;
+  } catch (error) {
+    // الصوت يشتغل عادي، لكن التحكم من الإشعار وشاشة القفل بيتوقف.
+    backgroundAudioReady.value = false;
+    bootError.value ??= 'تشغيل الصوت في الخلفية غير متاح: $error';
+  }
+
+  bootReady.value = true;
 }
 
 class NoorApp extends StatelessWidget {
@@ -53,9 +89,87 @@ class NoorApp extends StatelessWidget {
               child: child ?? const SizedBox.shrink(),
             );
           },
-          home: const HomeShell(),
+          home: const _BootGate(),
         );
       },
+    );
+  }
+}
+
+class _BootGate extends StatelessWidget {
+  const _BootGate();
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: bootReady,
+      builder: (context, ready, _) {
+        if (ready) return const HomeShell();
+        return Scaffold(
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'جارٍ تجهيز التطبيق…',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text('لو استمرت الشاشة دي أكثر من عشر ثوانٍ اضغط إعادة المحاولة'),
+                  const SizedBox(height: 20),
+                  ValueListenableBuilder<String?>(
+                    valueListenable: bootError,
+                    builder: (context, error, _) {
+                      if (error == null) return const SizedBox.shrink();
+                      return _ErrorCard(message: error);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: () => unawaited(bootstrap()),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('إعادة المحاولة'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ErrorCard extends StatelessWidget {
+  const _ErrorCard({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.errorContainer,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(fontSize: 13, height: 1.6),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

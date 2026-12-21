@@ -2,25 +2,25 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// تخزين محلي بسيط لكل ما يحتاجه التطبيق: الوضع الليلي، آخر موضع قراءة،
-/// العلامات المرجعية، الإذاعات المفضلة، وعدّاد التسبيح اليومي.
+/// تخزين محلي بسيط. لو تعذّر الوصول إلى SharedPreferences، يعمل التطبيق
+/// بذاكرة مؤقتة داخل الجلسة بدل أن يتوقف.
 class Settings {
   Settings._(this._prefs);
 
   static Settings? _instance;
-  final SharedPreferences _prefs;
+  static final Map<String, Object?> _memory = {};
 
-  static Settings get instance {
-    final s = _instance;
-    if (s == null) {
-      throw StateError('Settings.load() must be awaited before use');
-    }
-    return s;
-  }
+  final SharedPreferences? _prefs;
+
+  static Settings get instance => _instance ??= Settings._(null);
 
   static Future<Settings> load() async {
-    final prefs = await SharedPreferences.getInstance();
-    return _instance ??= Settings._(prefs);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return _instance = Settings._(prefs);
+    } catch (_) {
+      return _instance = Settings._(null);
+    }
   }
 
   static const _kThemeMode = 'theme_mode';
@@ -32,21 +32,44 @@ class Settings {
   static const _kTasbihCount = 'tasbih_count';
   static const _kTasbihGoal = 'tasbih_goal';
 
-  ThemeModeKey get themeMode =>
-      ThemeModeKey.values[_prefs.getInt(_kThemeMode) ?? 0];
+  int? _getInt(String key) => _prefs?.getInt(key) ?? (_memory[key] as int?);
+  String? _getString(String key) =>
+      _prefs?.getString(key) ?? (_memory[key] as String?);
+  List<String> _getStringList(String key) =>
+      _prefs?.getStringList(key) ?? ((_memory[key] as List?)?.cast<String>() ?? const []);
 
-  Future<void> setThemeMode(ThemeModeKey mode) =>
-      _prefs.setInt(_kThemeMode, mode.index);
-
-  int get lastSurah => _prefs.getInt(_kLastSurah) ?? 1;
-  int get lastAyah => _prefs.getInt(_kLastAyah) ?? 1;
-
-  Future<void> savePosition(int surah, int ayah) async {
-    await _prefs.setInt(_kLastSurah, surah);
-    await _prefs.setInt(_kLastAyah, ayah);
+  Future<void> _setInt(String key, int value) async {
+    _memory[key] = value;
+    await _prefs?.setInt(key, value);
   }
 
-  List<String> get bookmarks => _prefs.getStringList(_kBookmarks) ?? const [];
+  Future<void> _setString(String key, String value) async {
+    _memory[key] = value;
+    await _prefs?.setString(key, value);
+  }
+
+  Future<void> _setStringList(String key, List<String> value) async {
+    _memory[key] = value;
+    await _prefs?.setStringList(key, value);
+  }
+
+  ThemeModeKey get themeMode {
+    final index = _getInt(_kThemeMode) ?? 0;
+    if (index < 0 || index >= ThemeModeKey.values.length) return ThemeModeKey.system;
+    return ThemeModeKey.values[index];
+  }
+
+  Future<void> setThemeMode(ThemeModeKey mode) => _setInt(_kThemeMode, mode.index);
+
+  int get lastSurah => _getInt(_kLastSurah) ?? 1;
+  int get lastAyah => _getInt(_kLastAyah) ?? 1;
+
+  Future<void> savePosition(int surah, int ayah) async {
+    await _setInt(_kLastSurah, surah);
+    await _setInt(_kLastAyah, ayah);
+  }
+
+  List<String> get bookmarks => _getStringList(_kBookmarks);
 
   Future<bool> toggleBookmark(int surah, int ayah) async {
     final key = '$surah:$ayah';
@@ -57,36 +80,40 @@ class Settings {
     } else {
       list.remove(key);
     }
-    await _prefs.setStringList(_kBookmarks, list);
+    await _setStringList(_kBookmarks, list);
     return added;
   }
 
   Set<int> get favoriteStations {
-    final raw = _prefs.getString(_kFavorites);
+    final raw = _getString(_kFavorites);
     if (raw == null || raw.isEmpty) return <int>{};
-    final decoded = jsonDecode(raw);
-    if (decoded is! List) return <int>{};
-    return decoded.whereType<num>().map((e) => e.toInt()).toSet();
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return <int>{};
+      return decoded.whereType<num>().map((e) => e.toInt()).toSet();
+    } catch (_) {
+      return <int>{};
+    }
   }
 
   Future<void> toggleFavoriteStation(int id) async {
     final set = favoriteStations;
     if (!set.remove(id)) set.add(id);
-    await _prefs.setString(_kFavorites, jsonEncode(set.toList()));
+    await _setString(_kFavorites, jsonEncode(set.toList()));
   }
 
   int get tasbihCount {
     final today = _todayKey();
-    return _prefs.getString(_kTasbihDay) == today ? _prefs.getInt(_kTasbihCount) ?? 0 : 0;
+    return _getString(_kTasbihDay) == today ? _getInt(_kTasbihCount) ?? 0 : 0;
   }
 
-  int get tasbihGoal => _prefs.getInt(_kTasbihGoal) ?? 100;
+  int get tasbihGoal => _getInt(_kTasbihGoal) ?? 100;
 
-  Future<void> setTasbihGoal(int goal) => _prefs.setInt(_kTasbihGoal, goal);
+  Future<void> setTasbihGoal(int goal) => _setInt(_kTasbihGoal, goal);
 
   Future<void> setTasbihCount(int value) async {
-    await _prefs.setString(_kTasbihDay, _todayKey());
-    await _prefs.setInt(_kTasbihCount, value);
+    await _setString(_kTasbihDay, _todayKey());
+    await _setInt(_kTasbihCount, value);
   }
 
   String _todayKey() {

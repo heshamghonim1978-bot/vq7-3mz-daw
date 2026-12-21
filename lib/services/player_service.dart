@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
+import '../main.dart' show backgroundAudioReady;
+
 /// مشغّل واحد لكل التطبيق: الإذاعات والتلاوات، مع تحكم من الإشعار وشاشة القفل
 /// عبر just_audio_background، ومؤقت نوم.
 class PlayerService extends ChangeNotifier {
@@ -39,11 +41,11 @@ class PlayerService extends ChangeNotifier {
     lastError = null;
     notifyListeners();
     try {
+      final tag = backgroundAudioReady.value
+          ? MediaItem(id: itemId, title: title, artist: subtitle)
+          : null;
       await player.setAudioSource(
-        AudioSource.uri(
-          Uri.parse(url),
-          tag: MediaItem(id: itemId, title: title, artist: subtitle),
-        ),
+        AudioSource.uri(Uri.parse(url), tag: tag),
       );
       unawaited(player.play());
     } catch (error) {

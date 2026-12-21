@@ -32,10 +32,14 @@ class _PrayerScreenState extends State<PrayerScreen> {
   void initState() {
     super.initState();
     _locate();
-    _compass = FlutterCompass.events?.listen((event) {
-      if (!mounted) return;
-      setState(() => _heading = event.heading);
-    });
+    try {
+      _compass = FlutterCompass.events?.listen((event) {
+        if (!mounted) return;
+        setState(() => _heading = event.heading);
+      });
+    } catch (_) {
+      _compass = null;
+    }
     Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() => _now = DateTime.now());
     });
