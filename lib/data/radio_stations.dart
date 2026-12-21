@@ -64,14 +64,9 @@ const List<RadioStation> kRadioStations = [
     broadcaster: 'وزارة الإعلام',
     isHls: true,
   ),
-  RadioStation(
-    id: 7,
-    name: 'إذاعة القرآن الكريم',
-    country: 'الأردن',
-    url: 'https://jrtv-live.ercdn.net/jrradio/quranradio.m3u8',
-    broadcaster: 'مؤسسة الإذاعة والتلفزيون',
-    isHls: true,
-  ),
+  // إذاعة القرآن الكريم الأردنية (jrtv-live.ercdn.net/jrradio/quranradio.m3u8)
+  // اتشالت مؤقتًا: الرابط شغال من عندنا (200 + HLS + صوت AAC) لكنه فشل على
+  // جهاز المستخدم في مصر، ومفيش رابط رسمي بديل متحقق. ترجع لما يتأكد بديل.
   RadioStation(
     id: 8,
     name: 'إذاعة القرآن الكريم',

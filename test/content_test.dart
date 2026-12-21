@@ -50,9 +50,9 @@ void main() {
   });
 
   group('الإذاعات', () {
-    test('12 إذاعة بمعرّفات فريدة وروابط سليمة', () {
-      expect(kRadioStations.length, 12);
-      expect(kRadioStations.map((s) => s.id).toSet().length, 12);
+    test('11 إذاعة بمعرّفات فريدة وروابط سليمة', () {
+      expect(kRadioStations.length, 11);
+      expect(kRadioStations.map((s) => s.id).toSet().length, 11);
       for (final station in kRadioStations) {
         expect(station.url, startsWith('http'));
         expect(station.name.trim(), isNotEmpty);
@@ -66,7 +66,6 @@ void main() {
         'السعودية',
         'الإمارات',
         'البحرين',
-        'الأردن',
         'الجزائر',
         'عُمان',
         'لبنان',

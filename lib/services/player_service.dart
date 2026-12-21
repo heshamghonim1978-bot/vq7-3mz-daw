@@ -9,10 +9,18 @@ import '../main.dart' show backgroundAudioReady;
 /// مشغّل واحد لكل التطبيق: الإذاعات والتلاوات، مع تحكم من الإشعار وشاشة القفل
 /// عبر just_audio_background، ومؤقت نوم.
 class PlayerService extends ChangeNotifier {
-  PlayerService._();
+  PlayerService._() {
+    player.playerStateStream.listen((state) {
+      if (state.processingState == ProcessingState.ready) {
+        _connectTimeout?.cancel();
+      }
+    });
+  }
+
   static final PlayerService instance = PlayerService._();
 
   final AudioPlayer player = AudioPlayer();
+  Timer? _connectTimeout;
 
   String? title;
   String? subtitle;
@@ -48,6 +56,16 @@ class PlayerService extends ChangeNotifier {
         AudioSource.uri(Uri.parse(url), tag: tag),
       );
       unawaited(player.play());
+      _connectTimeout?.cancel();
+      _connectTimeout = Timer(const Duration(seconds: 30), () {
+        final state = player.processingState;
+        if (state == ProcessingState.loading || state == ProcessingState.buffering) {
+          lastError = 'تعذّر تشغيل «$title» خلال 30 ثانية. قد يكون البث متوقفًا '
+              'أو محجوبًا على شبكتك.';
+          notifyListeners();
+          unawaited(player.stop());
+        }
+      });
     } catch (error) {
       lastError = 'تعذّر تشغيل البث: $error';
       notifyListeners();
