@@ -92,10 +92,10 @@ class _QuranScreenState extends State<QuranScreen> {
                             hit.text,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 16,
                               height: 1.8,
-                              fontFamilyFallback: const ['Noto Naskh Arabic'],
+                              fontFamilyFallback: ['Noto Naskh Arabic'],
                             ),
                           ),
                           subtitle: Text(repo.surah(hit.surah).name),

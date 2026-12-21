@@ -65,12 +65,8 @@ class _PrayerScreenState extends State<PrayerScreen> {
           permission == LocationPermission.deniedForever) {
         throw Exception('لم يُسمح بالوصول إلى الموقع');
       }
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.medium,
-          timeLimit: Duration(seconds: 20),
-        ),
-      );
+      final position =
+          await Geolocator.getCurrentPosition().timeout(const Duration(seconds: 25));
       _lat = position.latitude;
       _lon = position.longitude;
       _locationLabel = 'موقعك الحالي (${_lat.toStringAsFixed(3)}, ${_lon.toStringAsFixed(3)})';

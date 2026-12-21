@@ -139,7 +139,7 @@ class PrayerTimes {
 double qiblaBearing(double latitude, double longitude) {
   const kaabaLat = 21.4225;
   const kaabaLng = 39.8262;
-  final phiK = kaabaLat * math.pi / 180;
+  const phiK = kaabaLat * math.pi / 180;
   final phi = latitude * math.pi / 180;
   final dLng = (kaabaLng - longitude) * math.pi / 180;
   final y = math.sin(dLng);
