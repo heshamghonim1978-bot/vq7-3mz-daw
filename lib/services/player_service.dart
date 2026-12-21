@@ -25,6 +25,10 @@ class PlayerService extends ChangeNotifier {
   String? title;
   String? subtitle;
   int? stationId;
+  int? currentSurah;
+  bool isSurah = false;
+  VoidCallback? onNextSurah;
+  VoidCallback? onPreviousSurah;
   String? lastError;
   Timer? _sleepTimer;
   DateTime? sleepAt;
@@ -42,10 +46,13 @@ class PlayerService extends ChangeNotifier {
     required String title,
     required String subtitle,
     int? stationId,
+    int? surah,
   }) async {
     this.title = title;
     this.subtitle = subtitle;
     this.stationId = stationId;
+    this.currentSurah = surah;
+    this.isSurah = surah != null;
     lastError = null;
     notifyListeners();
     try {

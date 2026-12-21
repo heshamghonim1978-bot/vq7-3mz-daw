@@ -32,6 +32,9 @@ class Settings {
   static const _kTasbihCount = 'tasbih_count';
   static const _kTasbihGoal = 'tasbih_goal';
   static const _kHadithBookmarks = 'hadith_bookmarks';
+  static const _kReciterId = 'reciter_id';
+  static const _kMoshafId = 'moshaf_id';
+  static const _kReciterName = 'reciter_name';
 
   int? _getInt(String key) => _prefs?.getInt(key) ?? (_memory[key] as int?);
   String? _getString(String key) =>
@@ -83,6 +86,16 @@ class Settings {
     }
     await _setStringList(_kBookmarks, list);
     return added;
+  }
+
+  int get reciterId => _getInt(_kReciterId) ?? 0;
+  int get moshafId => _getInt(_kMoshafId) ?? 0;
+  String get reciterName => _getString(_kReciterName) ?? 'عبد الباسط عبد الصمد';
+
+  Future<void> setReciter({required int reciterId, required int moshafId, required String name}) async {
+    await _setInt(_kReciterId, reciterId);
+    await _setInt(_kMoshafId, moshafId);
+    await _setString(_kReciterName, name);
   }
 
   List<String> get hadithBookmarks => _getStringList(_kHadithBookmarks);

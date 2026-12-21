@@ -3,11 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/design.dart';
-import '../data/quran_audio.dart';
 import '../data/quran_repository.dart';
 import '../data/tafsir_service.dart';
-import '../services/player_service.dart';
 import '../services/settings.dart';
+import 'surah_player_screen.dart';
 
 class SurahReaderScreen extends StatefulWidget {
   const SurahReaderScreen({super.key, required this.surahNumber, this.initialAyah = 1});
@@ -69,11 +68,10 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
   }
 
   Future<void> _playSurah() async {
-    await PlayerService.instance.playStream(
-      url: QuranAudio.surahUrl(widget.surahNumber),
-      itemId: 'surah-${widget.surahNumber}',
-      title: 'سورة ${_surah.name}',
-      subtitle: '${QuranAudio.reciterName} — ${QuranAudio.reciterStyle}',
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SurahPlayerScreen(surahNumber: widget.surahNumber),
+      ),
     );
   }
 
