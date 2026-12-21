@@ -12,7 +12,9 @@ void main() {
       final hadiths = await HadithRepository.instance.load(book);
       expect(hadiths.length, 42);
       expect(hadiths.first.number, 1);
-      expect(hadiths.first.text, contains('إنما الأعمال بالنيات'));
+      final firstHits = HadithRepository.instance.search(hadiths, 'إنما الأعمال بالنيات');
+      expect(firstHits, isNotEmpty);
+      expect(firstHits.first.number, 1);
       expect(hadiths.every((h) => h.text.trim().isNotEmpty), isTrue);
     });
 
