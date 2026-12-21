@@ -4,7 +4,9 @@ import '../core/design.dart';
 import '../widgets/app_icons.dart';
 import '../widgets/settings_sheet.dart';
 import 'calendar_screen.dart';
+import 'channels_screen.dart';
 import 'hadith_screen.dart';
+import 'mosques_screen.dart';
 import 'prayer_screen.dart';
 
 class MoreScreen extends StatelessWidget {
@@ -29,8 +31,16 @@ class MoreScreen extends StatelessWidget {
           MaterialPageRoute<void>(builder: (_) => const CalendarScreen()),
         );
       }),
-      _MoreItem('المساجد المجاورة', AppIcons.mosque),
-      _MoreItem('قناة القرآن', AppIcons.tv),
+      _MoreItem('المساجد المجاورة', AppIcons.mosque, available: true, onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const MosquesScreen()),
+        );
+      }),
+      _MoreItem('قناة القرآن', AppIcons.tv, available: true, onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const ChannelsScreen()),
+        );
+      }),
       _MoreItem('تفسير الأحلام', AppIcons.moonStar),
     ];
 

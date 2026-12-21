@@ -41,13 +41,13 @@ void main() {
   group('التقويم الهجري', () {
     test('شهر هجري له 29 أو 30 يومًا', () {
       final hijri = HijriCalendar.instance.hijriOf(DateTime.now());
-      final month = HijriCalendar.instance.month(hijri.year, hijri.month);
+      final month = HijriCalendar.instance.monthOf(hijri.year, hijri.month);
       expect(month.days.length, inInclusiveRange(29, 30));
     });
 
     test('أيام الشهر كلها متتابعة وبالشهر الصحيح', () {
       final hijri = HijriCalendar.instance.hijriOf(DateTime.now());
-      final month = HijriCalendar.instance.month(hijri.year, hijri.month);
+      final month = HijriCalendar.instance.monthOf(hijri.year, hijri.month);
       for (var i = 1; i < month.days.length; i++) {
         expect(month.days[i].difference(month.days[i - 1]).inDays, 1);
       }

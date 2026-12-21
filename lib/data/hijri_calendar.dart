@@ -101,7 +101,7 @@ class HijriCalendar {
   }
 
   /// أيام شهر هجري معيّن بالتواريخ الميلادية.
-  HijriMonth month(int year, int month) {
+  HijriMonth monthOf(int year, int month) {
     final key = '$year-$month';
     final cached = _months[key];
     if (cached != null) return HijriMonth(year, month, cached);
@@ -126,11 +126,11 @@ class HijriCalendar {
     final todayDate = DateTime(today.year, today.month, today.day);
     final current = hijriOf(todayDate);
     for (var year = current.year; year <= current.year + 2; year++) {
-      final month = month(year, event.hijriMonth);
-      if (month.days.isEmpty) continue;
+      final m = monthOf(year, event.hijriMonth);
+      if (m.days.isEmpty) continue;
       final dayIndex = event.hijriDay - 1;
-      if (dayIndex >= month.days.length) continue;
-      final date = month.days[dayIndex];
+      if (dayIndex >= m.days.length) continue;
+      final date = m.days[dayIndex];
       if (!date.isBefore(todayDate)) return date;
     }
     return null;

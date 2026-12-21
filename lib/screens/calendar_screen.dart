@@ -25,7 +25,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   void initState() {
     super.initState();
     final today = HijriCalendar.instance.hijriOf(DateTime.now());
-    _month = HijriCalendar.instance.month(today.year, today.month);
+    _month = HijriCalendar.instance.monthOf(today.year, today.month);
   }
 
   void _shift(int delta) {
@@ -39,7 +39,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       year -= 1;
     }
     setState(() {
-      _month = HijriCalendar.instance.month(year, month);
+      _month = HijriCalendar.instance.monthOf(year, month);
     });
   }
 
