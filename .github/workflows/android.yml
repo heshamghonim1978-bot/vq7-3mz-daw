@@ -40,13 +40,28 @@ jobs:
       - name: Tests
         run: flutter test
 
-      - name: Build release APK
-        run: flutter build apk --release --target-platform android-arm,android-arm64,android-x64
+      - name: Build release APK (universal + per ABI)
+        run: |
+          flutter build apk --release --target-platform android-arm,android-arm64,android-x64
+          flutter build apk --release --split-per-abi
 
-      - name: Rename artifact
+      - name: Size breakdown
+        run: |
+          cd build/app/outputs/flutter-apk
+          ls -lh *.apk
+          echo "== محتويات APK العام (أكبر 20 مدخلًا)"
+          unzip -l app-release.apk | awk 'NR>3 && $1 ~ /^[0-9]+$/ {printf "%10d %s\n", $1, $4}' | sort -rn | head -20
+          echo "== الإجمالي حسب المجلد الأعلى"
+          unzip -l app-release.apk | awk 'NR>3 && $1 ~ /^[0-9]+$/ && $4 ~ /\// {split($4,a,"/"); s[a[1]]+=$1} END {for (k in s) printf "%10d %s\n", s[k], k}' | sort -rn
+
+      - name: Rename artifacts
         run: |
           mkdir -p out
-          cp build/app/outputs/flutter-apk/app-release.apk "out/noor-quran-${GITHUB_SHA::7}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "out/noor-quran-universal-${GITHUB_SHA::7}.apk"
+          for f in build/app/outputs/flutter-apk/app-*-release.apk; do
+            base=$(basename "$f" .apk)
+            cp "$f" "out/noor-quran-${base}-${GITHUB_SHA::7}.apk"
+          done
           ls -lh out
 
       - name: Publish release
@@ -56,5 +71,8 @@ jobs:
           name: نسخة تجريبية ${{ github.run_number }}
           body: |
             APK للتركيب على أندرويد (نسخة تجريبية).
+            - `noor-quran-arm64-v8a-*.apk` ← الأنسب لأغلب الموبايلات الحديثة (الأصغر حجمًا).
+            - `noor-quran-armeabi-v7a-*.apk` ← للأجهزة القديمة (32 بت).
+            - `noor-quran-universal-*.apk` ← يشتغل على أي جهاز لكن حجمه أكبر.
             ${{ github.sha }}
           files: out/*.apk
