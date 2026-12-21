@@ -49,11 +49,6 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk "out/noor-quran-${GITHUB_SHA::7}.apk"
           ls -lh out
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: apk
-          path: out/*.apk
-
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
