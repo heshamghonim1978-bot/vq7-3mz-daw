@@ -48,11 +48,22 @@ jobs:
       - name: Size breakdown
         run: |
           cd build/app/outputs/flutter-apk
-          ls -lh *.apk
-          echo "== محتويات APK العام (أكبر 20 مدخلًا)"
-          unzip -l app-release.apk | awk 'NR>3 && $1 ~ /^[0-9]+$/ {printf "%10d %s\n", $1, $4}' | sort -rn | head -20
-          echo "== الإجمالي حسب المجلد الأعلى"
-          unzip -l app-release.apk | awk 'NR>3 && $1 ~ /^[0-9]+$/ && $4 ~ /\// {split($4,a,"/"); s[a[1]]+=$1} END {for (k in s) printf "%10d %s\n", s[k], k}' | sort -rn
+          {
+            echo "APK للتركيب على أندرويد (نسخة تجريبية)."
+            echo ""
+            echo "**الأنسب للتركيب: \`arm64-v8a\`** (أصغر حجم، ويغطي أغلب الموبايلات الحديثة)."
+            echo ""
+            echo "| الملف | الحجم |"
+            echo "|---|---|"
+            ls -l *.apk | awk '{printf "| %s | %.1f م.ب |\n", $9, $5/1048576}'
+            echo ""
+            echo "| مكوّن داخل APK العام | الحجم |"
+            echo "|---|---|"
+            unzip -l app-release.apk | awk 'NR>3 && $1 ~ /^[0-9]+$/ && $4 ~ /\// {split($4,a,"/"); s[a[1]]+=$1} END {for (k in s) printf "| %s | %.2f م.ب |\n", k, s[k]/1048576}' | sort
+            echo ""
+            echo "${{ github.sha }}"
+          } > "$GITHUB_WORKSPACE/size-report.md"
+          cat "$GITHUB_WORKSPACE/size-report.md"
 
       - name: Rename artifacts
         run: |
@@ -69,10 +80,5 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: نسخة تجريبية ${{ github.run_number }}
-          body: |
-            APK للتركيب على أندرويد (نسخة تجريبية).
-            - `noor-quran-arm64-v8a-*.apk` ← الأنسب لأغلب الموبايلات الحديثة (الأصغر حجمًا).
-            - `noor-quran-armeabi-v7a-*.apk` ← للأجهزة القديمة (32 بت).
-            - `noor-quran-universal-*.apk` ← يشتغل على أي جهاز لكن حجمه أكبر.
-            ${{ github.sha }}
+          body_path: size-report.md
           files: out/*.apk
