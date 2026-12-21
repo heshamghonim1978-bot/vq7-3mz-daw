@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../core/design.dart';
 import '../widgets/app_icons.dart';
 import '../widgets/settings_sheet.dart';
+import 'calendar_screen.dart';
+import 'hadith_screen.dart';
 import 'prayer_screen.dart';
 
 class MoreScreen extends StatelessWidget {
@@ -17,8 +19,16 @@ class MoreScreen extends StatelessWidget {
           MaterialPageRoute<void>(builder: (_) => const PrayerScreen()),
         );
       }),
-      _MoreItem('الحديث الشريف', AppIcons.hadith),
-      _MoreItem('التقويم والمناسبات', AppIcons.calendar),
+      _MoreItem('الحديث الشريف', AppIcons.hadith, available: true, onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const HadithScreen()),
+        );
+      }),
+      _MoreItem('التقويم والمناسبات', AppIcons.calendar, available: true, onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const CalendarScreen()),
+        );
+      }),
       _MoreItem('المساجد المجاورة', AppIcons.mosque),
       _MoreItem('قناة القرآن', AppIcons.tv),
       _MoreItem('تفسير الأحلام', AppIcons.moonStar),

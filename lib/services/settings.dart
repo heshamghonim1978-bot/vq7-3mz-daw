@@ -31,6 +31,7 @@ class Settings {
   static const _kTasbihDay = 'tasbih_day';
   static const _kTasbihCount = 'tasbih_count';
   static const _kTasbihGoal = 'tasbih_goal';
+  static const _kHadithBookmarks = 'hadith_bookmarks';
 
   int? _getInt(String key) => _prefs?.getInt(key) ?? (_memory[key] as int?);
   String? _getString(String key) =>
@@ -81,6 +82,20 @@ class Settings {
       list.remove(key);
     }
     await _setStringList(_kBookmarks, list);
+    return added;
+  }
+
+  List<String> get hadithBookmarks => _getStringList(_kHadithBookmarks);
+
+  Future<bool> toggleHadithBookmark(String key) async {
+    final list = [...hadithBookmarks];
+    final added = !list.contains(key);
+    if (added) {
+      list.add(key);
+    } else {
+      list.remove(key);
+    }
+    await _setStringList(_kHadithBookmarks, list);
     return added;
   }
 

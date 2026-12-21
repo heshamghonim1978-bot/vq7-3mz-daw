@@ -20,6 +20,7 @@ dependencies:
   geolocator: ^12.0.0
   flutter_compass: ^0.8.0
   flutter_svg: ^2.0.10
+  path_provider: ^2.1.4
 
 dev_dependencies:
   flutter_test:
@@ -31,6 +32,8 @@ flutter:
   assets:
     - assets/quran.json
     - assets/adhkar.json
+    - assets/hadith/nawawi40.json
+    - assets/hadith/qudsi40.json
   fonts:
     - family: Tajawal
       fonts:
