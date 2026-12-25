@@ -37,6 +37,7 @@ flutter:
   assets:
     - assets/quran.json
     - assets/adhkar.json
+    - assets/adhkar/hisn.json
     - assets/hadith/nawawi40.json
     - assets/hadith/qudsi40.json
     - assets/branding/logo.jpg

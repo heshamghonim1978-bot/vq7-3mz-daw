@@ -9,46 +9,94 @@ class Dhikr {
   final String reference;
 }
 
-class DhikrCategory {
-  const DhikrCategory({
+enum DhikrSection { athkar, dua }
+
+class DhikrChapter {
+  const DhikrChapter({
     required this.id,
     required this.title,
+    required this.section,
     required this.items,
   });
-  final String id;
+  final int id;
   final String title;
+  final DhikrSection section;
   final List<Dhikr> items;
+
+  int get count => items.length;
 }
 
-/// أذكار من «حصن المسلم» للقحطاني، منسوخة من مجموعة بيانات مفتوحة (MIT).
+/// أذكار وأدعية «حصن المسلم» للقحطاني — ١٣٢ بابًا و٢٦٧ ذكرًا/دعاء،
+/// بنفس أسماء الأبواب ونصوصها من المصدر بدون إضافة أو إعادة صياغة.
 class AdhkarRepository {
   AdhkarRepository._();
   static final AdhkarRepository instance = AdhkarRepository._();
 
-  List<DhikrCategory> _categories = const [];
+  List<DhikrChapter> _chapters = const [];
   bool _loaded = false;
+  String source = '';
 
-  List<DhikrCategory> get categories => _categories;
+  List<DhikrChapter> get chapters => _chapters;
+
+  List<DhikrChapter> get athkarChapters =>
+      _chapters.where((c) => c.section == DhikrSection.athkar).toList(growable: false);
+
+  List<DhikrChapter> get duaChapters =>
+      _chapters.where((c) => c.section == DhikrSection.dua).toList(growable: false);
+
+  int get totalItems =>
+      _chapters.fold(0, (sum, chapter) => sum + chapter.items.length);
 
   Future<void> load() async {
     if (_loaded) return;
-    final raw = await rootBundle.loadString('assets/adhkar.json');
+    final raw = await rootBundle.loadString('assets/adhkar/hisn.json');
     final data = jsonDecode(raw) as Map<String, dynamic>;
-    _categories = (data['categories'] as List).cast<Map<String, dynamic>>().map((c) {
-      final items = (c['items'] as List).cast<Map<String, dynamic>>().map((i) {
-        return Dhikr(
-          text: i['text'] as String,
-          repeat: (i['count'] as num?)?.toInt() ?? 1,
-          reference: (i['ref'] as String?) ?? '',
-        );
-      }).toList(growable: false);
-      return DhikrCategory(
-        id: c['id'] as String,
-        title: c['title'] as String,
-        items: items,
-      );
-    }).toList(growable: false);
+    source = (data['source'] as String?) ?? '';
+    _chapters = (data['chapters'] as List)
+        .cast<Map<String, dynamic>>()
+        .map((c) => DhikrChapter(
+              id: (c['id'] as num).toInt(),
+              title: c['title'] as String,
+              section: c['section'] == 'dua' ? DhikrSection.dua : DhikrSection.athkar,
+              items: (c['items'] as List).cast<Map<String, dynamic>>().map((i) {
+                return Dhikr(
+                  text: i['text'] as String,
+                  repeat: (i['count'] as num?)?.toInt() ?? 1,
+                  reference: (i['ref'] as String?) ?? '',
+                );
+              }).toList(growable: false),
+            ))
+        .toList(growable: false);
     _loaded = true;
+  }
+
+  /// بحث يتجاهل التشكيل ويوحّد الحروف (زي بحث القرآن).
+  List<DhikrChapter> search(String query) {
+    final needle = normalizeArabic(query);
+    if (needle.isEmpty) return const [];
+    return _chapters.where((chapter) {
+      if (normalizeArabic(chapter.title).contains(needle)) return true;
+      for (final item in chapter.items) {
+        if (normalizeArabic(item.text).contains(needle)) return true;
+      }
+      return false;
+    }).toList(growable: false);
+  }
+
+  DhikrChapter? byId(int id) {
+    for (final chapter in _chapters) {
+      if (chapter.id == id) return chapter;
+    }
+    return null;
+  }
+
+  static String normalizeArabic(String input) {
+    var text = input;
+    text = text.replaceAll(RegExp(r'[\u064B-\u0652\u0670\u0640]'), '');
+    text = text.replaceAll('أ', 'ا').replaceAll('إ', 'ا').replaceAll('آ', 'ا');
+    text = text.replaceAll('ى', 'ي').replaceAll('ة', 'ه').replaceAll('ؤ', 'و').replaceAll('ئ', 'ي');
+    text = text.replaceAll(RegExp(r'[^\w\s\u0600-\u06FF]'), ' ');
+    return text.replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 
   /// كلمات التسبيح المستخدمة في العدّاد.

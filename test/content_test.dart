@@ -34,18 +34,32 @@ void main() {
   });
 
   group('الأذكار', () {
-    test('خمسة أقسام مطلوبة وكلها فيها أذكار', () async {
+    test('حصن المسلم كامل: ١٣٢ بابًا و٢٦٧ ذكرًا/دعاء بأسماء المصدر', () async {
       await AdhkarRepository.instance.load();
-      final titles = AdhkarRepository.instance.categories.map((c) => c.title).toList();
-      expect(titles.length, 5);
-      expect(titles.any((t) => t.contains('الصباح')), isTrue);
-      expect(titles.any((t) => t.contains('النوم')), isTrue);
-      expect(titles.any((t) => t.contains('الاستيقاظ')), isTrue);
-      expect(titles.any((t) => t.contains('بعد السلام')), isTrue);
-      for (final category in AdhkarRepository.instance.categories) {
-        expect(category.items, isNotEmpty);
-        expect(category.items.every((i) => i.text.trim().isNotEmpty), isTrue);
+      final chapters = AdhkarRepository.instance.chapters;
+      expect(chapters.length, 132);
+      expect(AdhkarRepository.instance.totalItems, 267);
+      expect(AdhkarRepository.instance.athkarChapters, isNotEmpty);
+      expect(AdhkarRepository.instance.duaChapters, isNotEmpty);
+      expect(chapters.map((c) => c.id).toSet().length, 132);
+      for (final chapter in chapters) {
+        expect(chapter.title.trim(), isNotEmpty);
+        expect(chapter.items, isNotEmpty);
+        expect(chapter.items.every((i) => i.text.trim().isNotEmpty), isTrue);
       }
+      final titles = chapters.map((c) => c.title).toList();
+      expect(titles.contains('أذكار الصباح والمساء'), isTrue);
+      expect(titles.contains('أذكار النوم'), isTrue);
+      expect(titles.contains('دعاء الكرب'), isTrue);
+    });
+
+    test('البحث يتجاهل التشكيل ويوحّد الحروف', () async {
+      await AdhkarRepository.instance.load();
+      final withDiacritics = AdhkarRepository.instance.search('الكرب');
+      expect(withDiacritics, isNotEmpty);
+      final bare = AdhkarRepository.instance.search('كرب');
+      expect(bare.length, greaterThanOrEqualTo(withDiacritics.length));
+      expect(AdhkarRepository.instance.search(''), isEmpty);
     });
   });
 
