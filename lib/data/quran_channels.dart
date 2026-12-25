@@ -36,6 +36,15 @@ const List<QuranChannel> kQuranChannels = [
     note: 'بث رسمي عبر شبكة أكاماي — قائمة 480p مباشرة',
   ),
   QuranChannel(
+    id: 2,
+    name: 'إذاعة القرآن الكريم المصرية — بث مرئي',
+    country: 'مصر',
+    url:
+        'https://service.webvideocore.net/CL1olYogIrDwvwqiIKK7eCxOS4PStqG9DuEjAr2ZjZQtvS3d4y9r0cvRhvS17SGN/a_7a4vuubc6mo8.m3u8',
+    broadcaster: 'الهيئة الوطنية للإعلام',
+    note: 'بث مرئي رسمي من موقع الإذاعة misrquran.gov.eg — نفس الإذاعة الصوتية بجانبها',
+  ),
+  QuranChannel(
     id: 3,
     name: 'إذاعة القرآن الكريم (بث مرئي)',
     country: 'السعودية',

@@ -39,8 +39,8 @@ void main() {
 
   group('قنوات القرآن', () {
     test('سبع قنوات بمعرّفات فريدة وروابط https', () {
-      expect(kQuranChannels.length, 6);
-      expect(kQuranChannels.map((c) => c.id).toSet().length, 6);
+      expect(kQuranChannels.length, 7);
+      expect(kQuranChannels.map((c) => c.id).toSet().length, 7);
       // ممنوع أي بث شيعي: قناة كربلاء (العتبة الحسينية) اتشالت
       for (final channel in kQuranChannels) {
         expect(channel.url.contains('ktvlive'), isFalse, reason: channel.name);
