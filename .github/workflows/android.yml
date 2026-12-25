@@ -31,6 +31,8 @@ jobs:
           cp -r /tmp/scaffold/android ./android
           cp android_overrides/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
           cp -r android_overrides/res/. android/app/src/main/res/
+          mkdir -p android/app/src/main/kotlin
+          cp -r android_overrides/kotlin/. android/app/src/main/kotlin/
           python3 android_overrides/patch_gradle.py
 
       - name: Dependencies

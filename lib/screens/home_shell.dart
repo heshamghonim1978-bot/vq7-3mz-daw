@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/design.dart';
 import '../data/adhkar_repository.dart';
 import '../data/quran_repository.dart';
 import '../services/connectivity_service.dart';
+import '../services/tasbih_bridge.dart';
 import '../widgets/app_icons.dart';
 import '../widgets/offline_banner.dart';
 import '../widgets/mini_player.dart';
@@ -12,6 +15,7 @@ import 'home_screen.dart';
 import 'more_screen.dart';
 import 'quran_screen.dart';
 import 'radio_screen.dart';
+import 'tasbih_screen.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -32,6 +36,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _connectivity.start();
     _warmUp();
+    unawaited(_openTasbihIfAsked());
   }
 
   @override
@@ -45,9 +50,19 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       _connectivity.start();
       _connectivity.check();
+      unawaited(_openTasbihIfAsked());
     } else if (state == AppLifecycleState.paused) {
       _connectivity.stop();
     }
+  }
+
+  /// لو التطبيق اتفتح من أداة المسبحة على الشاشة الرئيسية نفتح شاشة المسبحة.
+  Future<void> _openTasbihIfAsked() async {
+    if (!await TasbihBridge.takePendingOpen()) return;
+    if (!mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const TasbihScreen()),
+    );
   }
 
   Future<void> _warmUp() async {

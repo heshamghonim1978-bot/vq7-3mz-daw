@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/design.dart';
 import '../data/adhkar_repository.dart';
 import '../services/settings.dart';
+import 'tasbih_screen.dart';
 
 /// قسم الأذكار والأدعية على شكل «حصن المسلم» كامل: تبويب أذكار/أدعية،
 /// بحث يتجاهل التشكيل، شبكة أبواب، عدّاد لكل ذكر، ومفضلة.
@@ -727,135 +728,10 @@ class _CustomAdhkarScreenState extends State<CustomAdhkarScreen> {
     );
   }
 }
-class TasbihView extends StatefulWidget {
+/// تبويب المسبحة جوه الأذكار بيعرض نفس جسم شاشة المسبحة المستقلة.
+class TasbihView extends StatelessWidget {
   const TasbihView({super.key});
 
   @override
-  State<TasbihView> createState() => _TasbihViewState();
-}
-
-class _TasbihViewState extends State<TasbihView> {
-  int _count = 0;
-  int _goal = 100;
-  String _phrase = AdhkarRepository.tasbihPhrases.first;
-
-  @override
-  void initState() {
-    super.initState();
-    _count = Settings.instance.tasbihCount;
-    _goal = Settings.instance.tasbihGoal;
-  }
-
-  Future<void> _increment() async {
-    final next = _count + 1;
-    setState(() => _count = next);
-    await Settings.instance.setTasbihCount(next);
-  }
-
-  Future<void> _reset() async {
-    setState(() => _count = 0);
-    await Settings.instance.setTasbihCount(0);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final progress = _goal == 0 ? 0.0 : (_count / _goal).clamp(0.0, 1.0);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-      children: [
-        Center(
-          child: GestureDetector(
-            onTap: _increment,
-            child: SizedBox(
-              width: 220,
-              height: 220,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  SizedBox(
-                    width: 220,
-                    height: 220,
-                    child: CircularProgressIndicator(
-                      value: progress,
-                      strokeWidth: 10,
-                      backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.1),
-                    ),
-                  ),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _phrase,
-                        style: TextStyle(
-                          fontSize: 18,
-                          color: theme.colorScheme.primary,
-                          fontFamilyFallback: const ['Noto Naskh Arabic'],
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        '$_count',
-                        style: const TextStyle(fontSize: 44, fontWeight: FontWeight.bold),
-                      ),
-                      Text('الهدف $_goal', style: theme.textTheme.bodySmall),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Center(
-          child: Text(
-            'اضغط الدائرة للتسبيح',
-            style: theme.textTheme.bodySmall,
-          ),
-        ),
-        const SizedBox(height: 20),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          alignment: WrapAlignment.center,
-          children: [
-            for (final phrase in AdhkarRepository.tasbihPhrases)
-              ChoiceChip(
-                label: Text(phrase),
-                selected: _phrase == phrase,
-                onSelected: (_) => setState(() => _phrase = phrase),
-              ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text('الهدف اليومي: '),
-            for (final goal in const [33, 100, 1000])
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: ChoiceChip(
-                  label: Text('$goal'),
-                  selected: _goal == goal,
-                  onSelected: (_) async {
-                    setState(() => _goal = goal);
-                    await Settings.instance.setTasbihGoal(goal);
-                  },
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Center(
-          child: TextButton.icon(
-            onPressed: _reset,
-            icon: const Icon(Icons.restart_alt),
-            label: const Text('تصفير العدّاد'),
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => const TasbihPanel();
 }

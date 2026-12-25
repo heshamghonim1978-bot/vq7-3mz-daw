@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- يمنع مانع تصغير الموارد من حذف ملفات الأذان: التطبيق بيشير لها بالاسم
-     من الكود (RawResourceAndroidNotificationSound) فالمُصغِّر مش شايفها. -->
+     من الكود (RawResourceAndroidNotificationSound) فالمُصغِّر مش شايفها.
+     ونفس الحكاية لملفات أداة المسبحة على الشاشة الرئيسية. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@raw/adhan_full,@raw/adhan_short" />
+    tools:keep="@raw/adhan_full,@raw/adhan_short,@layout/tasbih_widget,@xml/tasbih_widget_info,@drawable/tasbih_widget_bg,@drawable/tasbih_widget_button" />

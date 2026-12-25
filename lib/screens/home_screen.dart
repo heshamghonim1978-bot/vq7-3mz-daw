@@ -8,6 +8,7 @@ import '../services/settings.dart';
 import '../widgets/app_icons.dart';
 import '../widgets/countdown_ring.dart';
 import '../widgets/settings_sheet.dart';
+import 'tasbih_screen.dart';
 import 'calendar_screen.dart';
 import 'channels_screen.dart';
 import 'hadith_screen.dart';
@@ -454,7 +455,7 @@ class _HomeScreenState extends State<HomeScreen> {
       (
         label: 'المسبحة',
         icon: AppIcons.adhkar,
-        onTap: () => widget.onSelectTab(3)
+        onTap: () => _push(const TasbihScreen())
       ),
       (
         label: 'الإعدادات',
