@@ -17,11 +17,19 @@ class DhikrChapter {
     required this.title,
     required this.section,
     required this.items,
+    this.group = '',
+    this.note = '',
   });
   final int id;
   final String title;
   final DhikrSection section;
   final List<Dhikr> items;
+
+  /// القسم اللي الباب بيظهر تحته: الأدعية القرآنية، أدعية نبوية، فضل الذكر...
+  final String group;
+
+  /// شرح المصدر وقاعدة الاختيار، بيتعرض فوق الباب.
+  final String note;
 
   int get count => items.length;
 }
@@ -61,16 +69,72 @@ class AdhkarRepository {
               id: (c['id'] as num).toInt(),
               title: c['title'] as String,
               section: c['section'] == 'dua' ? DhikrSection.dua : DhikrSection.athkar,
+              group: (c['group'] as String?) ??
+                  ((c['section'] == 'dua') ? 'أدعية نبوية' : 'أذكار متفرقة'),
+              note: (c['note'] as String?) ?? '',
               items: (c['items'] as List).cast<Map<String, dynamic>>().map((i) {
                 return Dhikr(
                   text: i['text'] as String,
                   repeat: (i['count'] as num?)?.toInt() ?? 1,
-                  reference: (i['ref'] as String?) ?? '',
+                  reference: (i['reference'] ?? i['ref'] ?? '') as String,
                 );
               }).toList(growable: false),
             ))
         .toList(growable: false);
+    // الأبواب اللي مصدرها غير حصن المسلم: الأدعية القرآنية وأبواب الفضل.
+    try {
+      final extraRaw = await rootBundle.loadString('assets/adhkar/duas.json');
+      final extra = jsonDecode(extraRaw) as Map<String, dynamic>;
+      final more = (extra['chapters'] as List)
+          .cast<Map<String, dynamic>>()
+          .map((c) => DhikrChapter(
+                id: (c['id'] as num).toInt(),
+                title: c['title'] as String,
+                section: c['section'] == 'dua'
+                    ? DhikrSection.dua
+                    : DhikrSection.athkar,
+                group: (c['group'] as String?) ?? '',
+                note: (c['note'] as String?) ?? '',
+                items: (c['items'] as List)
+                    .cast<Map<String, dynamic>>()
+                    .map((i) => Dhikr(
+                          text: i['text'] as String,
+                          repeat: (i['count'] as num?)?.toInt() ?? 1,
+                          reference: (i['reference'] ?? i['ref'] ?? '') as String,
+                        ))
+                    .toList(growable: false),
+              ))
+          .toList(growable: false);
+      _chapters = [..._chapters, ...more];
+    } catch (_) {
+      // لو الملف مش موجود، حصن المسلم لوحده يكفي.
+    }
+    // أبواب الرقية اللي في حصن المسلم بتتجمع تحت قسم الرقية الشرعية.
+    const ruqyaIds = {48, 125, 128};
+    _chapters = _chapters
+        .map((c) => ruqyaIds.contains(c.id)
+            ? DhikrChapter(
+                id: c.id,
+                title: c.title,
+                section: c.section,
+                items: c.items,
+                group: 'الرقية الشرعية',
+                note: c.note,
+              )
+            : c)
+        .toList(growable: false);
     _loaded = true;
+  }
+
+  /// أقسام الأذكار بترتيب ظهورها.
+  List<String> get groups {
+    final seen = <String>[];
+    for (final chapter in _chapters) {
+      if (chapter.group.isNotEmpty && !seen.contains(chapter.group)) {
+        seen.add(chapter.group);
+      }
+    }
+    return seen;
   }
 
   /// بحث يتجاهل التشكيل ويوحّد الحروف (زي بحث القرآن).

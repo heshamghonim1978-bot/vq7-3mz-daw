@@ -37,11 +37,12 @@ void main() {
     test('حصن المسلم كامل: ١٣٢ بابًا و٢٦٧ ذكرًا/دعاء بأسماء المصدر', () async {
       await AdhkarRepository.instance.load();
       final chapters = AdhkarRepository.instance.chapters;
-      expect(chapters.length, 132);
-      expect(AdhkarRepository.instance.totalItems, 267);
+      final hisn = chapters.where((c) => c.id < 900).toList();
+      expect(hisn.length, 132);
+      expect(hisn.fold<int>(0, (sum, c) => sum + c.items.length), 267);
       expect(AdhkarRepository.instance.athkarChapters, isNotEmpty);
       expect(AdhkarRepository.instance.duaChapters, isNotEmpty);
-      expect(chapters.map((c) => c.id).toSet().length, 132);
+      expect(chapters.map((c) => c.id).toSet().length, chapters.length);
       for (final chapter in chapters) {
         expect(chapter.title.trim(), isNotEmpty);
         expect(chapter.items, isNotEmpty);

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/design.dart';
+import '../widgets/choice_dropdown.dart';
 import '../data/adhkar_repository.dart';
 import '../services/settings.dart';
 import 'tasbih_screen.dart';
@@ -19,6 +20,7 @@ class AdhkarScreen extends StatefulWidget {
 class _AdhkarScreenState extends State<AdhkarScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
+  String _group = 'الكل';
   int _tab = 0; // 0 = أذكار، 1 = أدعية
   Set<String> _favorites = {};
   bool _loading = true;
@@ -51,9 +53,11 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final repo = AdhkarRepository.instance;
     final hasQuery = _query.trim().isNotEmpty;
-    final chapters = hasQuery
+    final all = hasQuery
         ? repo.search(_query)
         : (_tab == 0 ? repo.athkarChapters : repo.duaChapters);
+    final chapters =
+        _group == 'الكل' ? all : all.where((c) => c.group == _group).toList();
     final showTasbih = _tab == 2 && !hasQuery;
 
     return Scaffold(
@@ -126,6 +130,22 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                   onChanged: (value) => setState(() => _query = value),
                 ),
               ),
+              if (!showTasbih)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: ChoiceDropdown<String>(
+                          label: 'القسم',
+                          value: _group,
+                          items: ['الكل', ...repo.groups],
+                          onChanged: (value) => setState(() => _group = value),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               Expanded(
                 child: showTasbih
                     ? const TasbihView()

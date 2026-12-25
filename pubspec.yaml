@@ -37,6 +37,7 @@ flutter:
     - assets/quran.json
     - assets/adhkar.json
     - assets/adhkar/hisn.json
+    - assets/adhkar/duas.json
     - assets/quran/translation_en_pickthall.json
     - assets/quran/tajweed.json
     - assets/quran/riwayat.json
