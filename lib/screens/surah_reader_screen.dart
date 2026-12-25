@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../core/design.dart';
 import '../data/quran_repository.dart';
+import '../data/reader_text.dart';
+import '../data/riwayat_repository.dart';
 import '../data/tajweed_repository.dart';
 import '../data/tajweed_text.dart';
 import '../data/translation_repository.dart';
@@ -27,15 +29,67 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
   bool _night = false;
   bool _showTranslation = false;
   bool _showTajweed = false;
+  String _riwayaId = ReaderText.hafs;
   Set<String> _bookmarks = const {};
   Timer? _saveDebounce;
 
   Surah get _surah => QuranRepository.instance.surah(widget.surahNumber);
 
+  bool get _isHafs => _riwayaId == ReaderText.hafs;
+
+  int get _ayahCount => ReaderText.ayahCount(_riwayaId, _surah);
+
+  String _ayahText(int ayahNumber) => ReaderText.ayah(_riwayaId, _surah, ayahNumber);
+
+  Future<void> _pickRiwaya() async {
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(14),
+              child: Text('الرواية',
+                  style: TextStyle(
+                      fontFamily: AppText.ui,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold)),
+            ),
+            for (final id in [ReaderText.hafs, 'warsh', 'qalun', 'duri'])
+              ListTile(
+                title: Text(ReaderText.label(id),
+                    style: const TextStyle(fontFamily: AppText.ui)),
+                subtitle: id == ReaderText.hafs
+                    ? const Text('نص المصحف المدمج',
+                        style: TextStyle(fontFamily: AppText.ui, fontSize: 11))
+                    : null,
+                trailing: _riwayaId == id ? const Icon(Icons.check) : null,
+                onTap: () => Navigator.of(context).pop(id),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (selected == null || selected == _riwayaId) return;
+    if (selected != ReaderText.hafs) await RiwayatRepository.instance.load();
+    await Settings.instance.setRiwaya(selected);
+    if (!mounted) return;
+    setState(() {
+      _riwayaId = selected;
+      if (selected != ReaderText.hafs) {
+        _showTajweed = false;
+        _showTranslation = false;
+      }
+    });
+  }
+
   @override
   void initState() {
     super.initState();
     _bookmarks = Settings.instance.bookmarks.toSet();
+    _riwayaId = Settings.instance.riwaya;
+    if (_riwayaId != ReaderText.hafs) unawaited(RiwayatRepository.instance.load());
     _night = Theme.of(context).brightness == Brightness.dark;
     _scroll.addListener(_onScroll);
   }
@@ -162,6 +216,11 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
         title: Text(_surah.name),
         actions: [
           IconButton(
+            tooltip: 'الرواية: ${ReaderText.label(_riwayaId)}',
+            onPressed: _pickRiwaya,
+            icon: const Icon(Icons.menu_book_outlined),
+          ),
+          IconButton(
             tooltip: _night ? 'وضع نهاري' : 'وضع ليلي',
             onPressed: () => setState(() => _night = !_night),
             icon: Icon(_night ? Icons.light_mode : Icons.dark_mode),
@@ -203,7 +262,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
       body: ListView.builder(
         controller: _scroll,
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        itemCount: _surah.ayahCount + 1,
+        itemCount: _ayahCount + 1,
         itemBuilder: (context, index) {
           if (index == 0) {
             return Column(
@@ -231,13 +290,28 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                     ),
                   ),
                 ],
+                if (!_isHafs) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.secondary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      'رواية ${ReaderText.label(_riwayaId)} — النص من مجموعة quran-ws (نصوص مجمع الملك فهد)، وعدد الآيات وترقيمها يختلف عن رواية حفص.',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontFamily: AppText.ui, fontSize: 10.5),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Divider(color: theme.dividerColor.withValues(alpha: 0.3)),
               ],
             );
           }
           final ayahNumber = index;
-          final text = _surah.ayahs[ayahNumber - 1];
+          final text = _ayahText(ayahNumber);
           final isBookmarked = _bookmarks.contains('${widget.surahNumber}:$ayahNumber');
           return InkWell(
             onTap: () => _openAyahSheet(ayahNumber),
@@ -253,7 +327,9 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (_showTajweed && TajweedRepository.instance.markup(widget.surahNumber, ayahNumber) != null)
+                  if (_isHafs &&
+                      _showTajweed &&
+                      TajweedRepository.instance.markup(widget.surahNumber, ayahNumber) != null)
                     RichText(
                       textAlign: TextAlign.justify,
                       textDirection: TextDirection.rtl,
@@ -267,7 +343,12 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                       ),
                     )
                   else
-                    Text(text, textAlign: TextAlign.justify, style: textStyle),
+                    Text(text,
+                        textAlign: TextAlign.justify,
+                        style: _isHafs
+                            ? textStyle
+                            : textStyle.copyWith(
+                                fontFamily: ReaderText.fontFamily(_riwayaId))),
                   if (_showTranslation) ...[
                     const SizedBox(height: 6),
                     Text(

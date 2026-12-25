@@ -56,6 +56,7 @@ class Settings {
   static const _kHifzSpeed = 'hifz_speed';
   static const _kHifzHide = 'hifz_hide_text';
   static const _kHifzReciter = 'hifz_reciter';
+  static const _kRiwaya = 'quran_riwaya';
 
   int? _getInt(String key) => _prefs?.getInt(key) ?? (_memory[key] as int?);
   String? _getString(String key) =>
@@ -368,6 +369,11 @@ class Settings {
   String get hifzReciter => _getString(_kHifzReciter) ?? 'عبد الباسط عبد الصمد (مرتل)';
 
   Future<void> setHifzReciter(String value) => _setString(_kHifzReciter, value);
+
+  /// الرواية المعروضة: hafs (الافتراضية) أو warsh أو qalun أو duri.
+  String get riwaya => _getString(_kRiwaya) ?? 'hafs';
+
+  Future<void> setRiwaya(String id) => _setString(_kRiwaya, id);
 
   bool get autoScrollEnabled => _getInt(_kAutoScroll) == 1;
 
