@@ -5,9 +5,12 @@ import '../widgets/app_icons.dart';
 import '../widgets/settings_sheet.dart';
 import 'calendar_screen.dart';
 import 'channels_screen.dart';
+import 'dreams_screen.dart';
+import 'library_screen.dart';
 import 'hadith_screen.dart';
 import 'hifz_screen.dart';
 import 'mosques_screen.dart';
+import 'sources_screen.dart';
 import 'prayer_screen.dart';
 
 class MoreScreen extends StatelessWidget {
@@ -47,7 +50,21 @@ class MoreScreen extends StatelessWidget {
           MaterialPageRoute<void>(builder: (_) => const ChannelsScreen()),
         );
       }),
-      _MoreItem('تفسير الأحلام', AppIcons.moonStar),
+      _MoreItem('تفسير الأحلام', AppIcons.moonStar, available: true, onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const DreamsScreen()),
+        );
+      }),
+      _MoreItem('المكتبة', AppIcons.hadith, available: true, onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const LibraryScreen()),
+        );
+      }),
+      _MoreItem('المصادر والتراخيص', AppIcons.more, available: true, onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const SourcesScreen()),
+        );
+      }),
     ];
 
     return Scaffold(

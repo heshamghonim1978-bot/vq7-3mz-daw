@@ -8,6 +8,8 @@ import '../services/settings.dart';
 import '../widgets/app_icons.dart';
 import '../widgets/countdown_ring.dart';
 import '../widgets/settings_sheet.dart';
+import 'dreams_screen.dart';
+import 'library_screen.dart';
 import 'tasbih_screen.dart';
 import 'calendar_screen.dart';
 import 'channels_screen.dart';
@@ -451,6 +453,16 @@ class _HomeScreenState extends State<HomeScreen> {
         label: 'القرّاء',
         icon: AppIcons.radio,
         onTap: () => _push(const RecitersScreen())
+      ),
+      (
+        label: 'تفسير الأحلام',
+        icon: AppIcons.moonStar,
+        onTap: () => _push(const DreamsScreen())
+      ),
+      (
+        label: 'المكتبة',
+        icon: AppIcons.hadith,
+        onTap: () => _push(const LibraryScreen())
       ),
       (
         label: 'المسبحة',
