@@ -36,12 +36,14 @@ void main() {
     await tester.runAsync(() async {
       final image = await boundary.toImage(pixelRatio: 2);
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
-      final dir = Directory('/workspace/shots');
-      if (!dir.existsSync()) dir.createSync(recursive: true);
-      File('${dir.path}/calendar.png')
-          .writeAsBytesSync(data!.buffer.asUint8List());
-      // ignore: avoid_print
-      print('SHOT ${dir.path}/calendar.png ${data.lengthInBytes}');
+      // اللقطة للتفتيش المحلي فقط: في بيئة البناء المسار مش متاح، والاختبار
+      // بيفضل يتحقق من الشجرة من غير ما يفشل.
+      try {
+        final dir = Directory('/workspace/shots');
+        if (!dir.existsSync()) dir.createSync(recursive: true);
+        File('${dir.path}/calendar.png')
+            .writeAsBytesSync(data!.buffer.asUint8List());
+      } catch (_) {}
     });
   });
 }
