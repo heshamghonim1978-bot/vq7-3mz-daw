@@ -89,7 +89,11 @@ void main() {
       final plan = buildDailyPlan(
         day: day,
         times: dayTimes(day),
-        settings: const PlanSettings(beforeMinutes: 15, afterMinutes: 10),
+        settings: const PlanSettings(
+          quiet: QuietHours(startMinute: 0, endMinute: 0),
+          beforeMinutes: 15,
+          afterMinutes: 10,
+        ),
       );
       final before = plan.where((n) => n.kind == ReminderKind.beforePrayer).toList();
       final after = plan.where((n) => n.kind == ReminderKind.afterPrayer).toList();
