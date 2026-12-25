@@ -94,4 +94,6 @@ if __name__ == '__main__':
         print('مجلد android غير موجود — تخطّي')
         sys.exit(0)
     patch_app_gradle()
-    patch_root_gradle()
+    # ملاحظة: لا نلمس build.gradle الجذر — إضافة tasks.withType<KotlinCompile>
+    # هناك تفشل لأن نوع Kotlin غير متاح في classpath الجذر، ولا حاجة لها
+    # بعد إزالة الإضافة التي كانت تسبب اختلاف إصدار JVM.
