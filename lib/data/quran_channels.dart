@@ -1,5 +1,6 @@
-/// قنوات القرآن الفضائية العربية المتحقق منها بالصورة في تقرير الأساس
-/// (21 ديسمبر 2026). ما تُضاف أي قناة غير موجودة في التقرير.
+/// قنوات القرآن الفضائية العربية. كل رابط هنا اتفحص إنه بيرد ببث حقيقي
+/// (master playlist فيه مقاطع) — الروابط الميتة بتتشال أو بتتبدل، مفيش قناة
+/// بتفتح على شاشة فاضية.
 class QuranChannel {
   const QuranChannel({
     required this.id,
@@ -21,19 +22,19 @@ class QuranChannel {
 const List<QuranChannel> kQuranChannels = [
   QuranChannel(
     id: 1,
-    name: 'قناة القرآن الكريم',
-    country: 'السعودية',
-    url: 'https://m3u8-byte.alwaysdata.net/live/7.m3u8',
-    broadcaster: 'هيئة الإذاعة والتلفزيون',
-    note: 'البث عبر وسيط عام وليس CDN رسمي',
+    name: 'قناة قطر للقرآن الكريم',
+    country: 'قطر',
+    url: 'https://qatartv.akamaized.net/hls/live/20000612/qtvquran/master.m3u8',
+    broadcaster: 'تلفزيون قطر',
+    note: 'بث رسمي عبر شبكة أكاماي',
   ),
   QuranChannel(
     id: 2,
-    name: 'قناة السنة النبوية',
-    country: 'السعودية',
-    url: 'https://m3u8-byte.alwaysdata.net/live/6.m3u8',
-    broadcaster: 'هيئة الإذاعة والتلفزيون',
-    note: 'البث عبر وسيط عام وليس CDN رسمي',
+    name: 'قناة العراق القرآنية',
+    country: 'العراق',
+    url: 'https://ktvlive.online/stream/hls/ch1.m3u8',
+    broadcaster: 'قناة القرآن الكريم العراقية',
+    note: 'بث مباشر متحقق منه',
   ),
   QuranChannel(
     id: 3,

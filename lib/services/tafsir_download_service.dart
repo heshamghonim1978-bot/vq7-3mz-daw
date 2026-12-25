@@ -86,8 +86,10 @@ class TafsirDownloadService {
     return null;
   }
 
+  /// نفس مجلد التخزين اللي شاشة «المساحة المستخدمة» بتحسبه، فالتحميلات
+  /// بتظهر هناك وتتقدر تتمسح منه كمان.
   Future<Directory> _dir(String id) async {
-    final root = await getApplicationDocumentsDirectory();
+    final root = await getApplicationSupportDirectory();
     return Directory('${root.path}/tafsir/$id');
   }
 
