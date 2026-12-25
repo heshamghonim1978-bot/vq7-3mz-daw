@@ -39,6 +39,7 @@ flutter:
     - assets/adhkar/hisn.json
     - assets/quran/translation_en_pickthall.json
     - assets/quran/tajweed.json
+    - assets/quran/riwayat.json
     - assets/books/
     - assets/hadith/nawawi40.json
     - assets/hadith/qudsi40.json
@@ -51,6 +52,15 @@ flutter:
           weight: 500
         - asset: assets/fonts/Tajawal-Bold.ttf
           weight: 700
+    - family: UthmanicWarsh
+      fonts:
+        - asset: assets/fonts/UthmanicWarsh-v-3.0.ttf
+    - family: UthmanicQalun
+      fonts:
+        - asset: assets/fonts/UthmanicQaloun-v-3.0.ttf
+    - family: UthmanicDuri
+      fonts:
+        - asset: assets/fonts/UthmanicDouri-V20.ttf
     - family: AmiriQuran
       fonts:
         - asset: assets/fonts/AmiriQuran-Regular.ttf
