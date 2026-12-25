@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -52,21 +51,26 @@ class NotificationService {
     }
   }
 
+  /// يختار منطقة زمنية من قاعدة بيانات timezone تطابق فرق التوقيت الحالي
+  /// وفرق التوقيت بعد ستة أشهر (عشان فروق التوقيت الصيفي) — بدون أي إضافة
+  /// خارجية. لو مفيش تطابق كامل، يستخدم أول تطابق حالي، وإلا القاهرة.
   Future<void> _setLocalTimezone() async {
-    var name = 'Africa/Cairo';
     try {
-      final dynamic info = await FlutterTimezone.getLocalTimezone();
-      if (info is String && info.isNotEmpty) {
-        name = info;
-      } else {
-        final dynamic id = (info as dynamic).identifier;
-        if (id is String && id.isNotEmpty) name = id;
+      final now = DateTime.now();
+      final other = now.add(const Duration(days: 180));
+      tz.Location? exact;
+      tz.Location? sameNow;
+      for (final location in tz.timeZoneDatabase.locations.values) {
+        final offsetNow = tz.TZDateTime.from(now, location).timeZoneOffset;
+        if (offsetNow != now.timeZoneOffset) continue;
+        sameNow ??= location;
+        final offsetOther = tz.TZDateTime.from(other, location).timeZoneOffset;
+        if (offsetOther == other.timeZoneOffset) {
+          exact = location;
+          break;
+        }
       }
-    } catch (_) {
-      // نكمل بالتوقيت الافتراضي
-    }
-    try {
-      tz.setLocalLocation(tz.getLocation(name));
+      tz.setLocalLocation(exact ?? sameNow ?? tz.getLocation('Africa/Cairo'));
     } catch (_) {
       tz.setLocalLocation(tz.getLocation('Africa/Cairo'));
     }
