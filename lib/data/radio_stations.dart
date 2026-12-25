@@ -18,6 +18,9 @@ class RadioStation {
   final bool isHls;
 }
 
+/// اتشالت محطتان مش قادرين نثبت انتماءهم: Quran Radio 93.3 لبنان (مشغّل
+/// غير معلن)، وإذاعة المنير ليبيا (موقعها بيقول إنها بتبث من طرابلس وبنغازي
+/// وبس، بلا جهة معلنة). القاعدة: اللي منقدرش نثبت انتماءه بيتشال.
 const List<RadioStation> kRadioStations = [
   RadioStation(
     id: 1,
@@ -81,20 +84,6 @@ const List<RadioStation> kRadioStations = [
     url: 'https://partwota.cdn.mgmlcdn.com/quranrdoorg/quranrdo.stream_aac/chunklist.m3u8',
     broadcaster: 'إذاعة سلطنة عمان',
     isHls: true,
-  ),
-  RadioStation(
-    id: 10,
-    name: 'Quran Radio 93.3',
-    country: 'لبنان',
-    url: 'https://audio.osina.cloud:7987/stream',
-    broadcaster: 'محطة لبنانية خاصة',
-  ),
-  RadioStation(
-    id: 11,
-    name: 'إذاعة المنير',
-    country: 'ليبيا',
-    url: 'https://live.munir.ly/proxy/almunirtip/stream',
-    broadcaster: 'محطة ليبية خاصة',
   ),
   RadioStation(
     id: 12,

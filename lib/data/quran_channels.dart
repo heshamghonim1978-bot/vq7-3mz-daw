@@ -1,4 +1,8 @@
-/// قنوات القرآن الفضائية العربية. كل رابط هنا اتفحص إنه بيرد ببث حقيقي
+/// قنوات القرآن الفضائية العربية.
+///
+/// ممنوع أي قناة تابعة لبث شيعي أو لمؤسسة شيعية. القناة العراقية اللي كانت
+/// هنا (Alquran على ktvlive.online) اتشالت: البث بتاع مجموعة قنوات كربلاء
+/// الفضائية (karbala-tv.iq) التابعة للعتبة الحسينية، يعني بث شيعي. كل رابط هنا اتفحص إنه بيرد ببث حقيقي
 /// (master playlist فيه مقاطع) — الروابط الميتة بتتشال أو بتتبدل، مفيش قناة
 /// بتفتح على شاشة فاضية.
 class QuranChannel {
@@ -27,14 +31,6 @@ const List<QuranChannel> kQuranChannels = [
     url: 'https://qatartv.akamaized.net/hls/live/20000612/qtvquran/master.m3u8',
     broadcaster: 'تلفزيون قطر',
     note: 'بث رسمي عبر شبكة أكاماي',
-  ),
-  QuranChannel(
-    id: 2,
-    name: 'قناة العراق القرآنية',
-    country: 'العراق',
-    url: 'https://ktvlive.online/stream/hls/ch1.m3u8',
-    broadcaster: 'قناة القرآن الكريم العراقية',
-    note: 'بث مباشر متحقق منه',
   ),
   QuranChannel(
     id: 3,
