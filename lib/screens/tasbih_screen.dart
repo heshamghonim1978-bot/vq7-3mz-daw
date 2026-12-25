@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../core/design.dart';
 import '../data/adhkar_repository.dart';
+import '../widgets/choice_pill.dart';
 import '../services/settings.dart';
 import '../services/tasbih_bridge.dart';
 
@@ -212,13 +213,11 @@ class _TasbihPanelState extends State<TasbihPanel> with WidgetsBindingObserver {
           alignment: WrapAlignment.center,
           children: [
             for (final phrase in AdhkarRepository.tasbihPhrases)
-              ChoiceChip(
-                label: Text(
-                  phrase,
-                  style: const TextStyle(fontFamily: AppText.quran, fontSize: 14),
-                ),
+              ChoicePill(
+                label: phrase,
                 selected: _phrase == phrase,
-                onSelected: (_) => unawaited(_setPhrase(phrase)),
+                minWidth: 90,
+                onTap: () => unawaited(_setPhrase(phrase)),
               ),
           ],
         ),
@@ -230,10 +229,10 @@ class _TasbihPanelState extends State<TasbihPanel> with WidgetsBindingObserver {
             for (final goal in _goals)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: ChoiceChip(
-                  label: Text('$goal'),
+                child: ChoicePill(
+                  label: '$goal',
                   selected: _goal == goal,
-                  onSelected: (_) => unawaited(_setGoal(goal)),
+                  onTap: () => unawaited(_setGoal(goal)),
                 ),
               ),
           ],

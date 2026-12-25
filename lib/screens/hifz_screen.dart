@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:just_audio_background/just_audio_background.dart';
 
 import '../core/design.dart';
+import '../widgets/choice_pill.dart';
 import '../data/ayah_audio.dart';
+import '../main.dart' show backgroundAudioReady;
 import '../data/quran_repository.dart';
 import '../services/hifz_download_service.dart';
 import '../services/settings.dart';
@@ -126,18 +129,33 @@ class _HifzScreenState extends State<HifzScreen> {
   }
 
   /// يشغّل آية من الملف المحلي لو محمّل، وإلا من الشبكة.
+  ///
+  /// لازم كل مصدر صوت يكون معاه MediaItem، وإلا just_audio_background بيرمي
+  /// استثناء قبل ما يحاول يشغّل أي حاجة — وده اللي كان بيخلّي التلاوة "تفشل"
+  /// مع إن النت شغال.
   Future<void> _setSource(int ayah) async {
     final surah = _surah;
     if (surah == null) return;
+    final reciter = _settings.hifzReciter;
+    final tag = backgroundAudioReady.value
+        ? MediaItem(
+            id: 'hifz-$reciter-${surah.number}-$ayah',
+            title: 'سورة ${surah.name} — آية $ayah',
+            artist: reciter,
+          )
+        : null;
     final file = await HifzDownloadService.instance
-        .fileFor(_settings.hifzReciter, surah.number, ayah);
+        .fileFor(reciter, surah.number, ayah);
     if (await file.exists()) {
-      await _player.setFilePath(file.path);
+      await _player.setAudioSource(AudioSource.file(file.path, tag: tag));
     } else {
-      await _player.setUrl(AyahAudio.url(
-        reciter: _settings.hifzReciter,
-        surah: surah.number,
-        ayah: ayah,
+      await _player.setAudioSource(AudioSource.uri(
+        Uri.parse(AyahAudio.url(
+          reciter: reciter,
+          surah: surah.number,
+          ayah: ayah,
+        )),
+        tag: tag,
       ));
     }
     await _player.setSpeed(_settings.hifzSpeed);
@@ -183,7 +201,7 @@ class _HifzScreenState extends State<HifzScreen> {
         } catch (error) {
           if (mounted) {
             setState(() {
-              _error = 'تعذّر تحميل التلاوة. تأكد من الاتصال بالإنترنت.';
+              _error = 'تعذّر تشغيل التلاوة. جرّب تاني — لو مفيش نت اتأكد من الاتصال.';
               _playing = false;
               _currentAyah = null;
             });
@@ -382,12 +400,10 @@ class _HifzScreenState extends State<HifzScreen> {
                             spacing: 6,
                             children: [
                               for (final value in const [1, 2, 3, 5, 7, 10])
-                                ChoiceChip(
-                                  label: Text('$value',
-                                      style:
-                                          const TextStyle(fontFamily: AppText.ui)),
+                                ChoicePill(
+                                  label: '$value',
                                   selected: _settings.hifzRepeat == value,
-                                  onSelected: (_) async {
+                                  onTap: () async {
                                     await _settings.setHifzRepeat(value);
                                     setState(() {});
                                   },
@@ -400,12 +416,10 @@ class _HifzScreenState extends State<HifzScreen> {
                             spacing: 6,
                             children: [
                               for (final value in const [0, 1, 2, 3, 5])
-                                ChoiceChip(
-                                  label: Text('$value',
-                                      style:
-                                          const TextStyle(fontFamily: AppText.ui)),
+                                ChoicePill(
+                                  label: '$value',
                                   selected: _settings.hifzPauseSeconds == value,
-                                  onSelected: (_) async {
+                                  onTap: () async {
                                     await _settings.setHifzPauseSeconds(value);
                                     setState(() {});
                                   },
@@ -418,13 +432,11 @@ class _HifzScreenState extends State<HifzScreen> {
                             spacing: 6,
                             children: [
                               for (final value in const [0.75, 1.0, 1.25])
-                                ChoiceChip(
-                                  label: Text('${value}x',
-                                      style:
-                                          const TextStyle(fontFamily: AppText.ui)),
+                                ChoicePill(
+                                  label: '${value}x',
                                   selected:
                                       (_settings.hifzSpeed - value).abs() < 0.01,
-                                  onSelected: (_) async {
+                                  onTap: () async {
                                     await _settings.setHifzSpeed(value);
                                     setState(() {});
                                   },
