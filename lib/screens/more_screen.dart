@@ -60,6 +60,58 @@ class MoreScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF10331F) : Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: AppPalette.gold.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.asset(
+                        'assets/branding/logo.jpg',
+                        width: 62,
+                        height: 62,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'نور القرآن',
+                            style: TextStyle(
+                              fontFamily: AppText.ui,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: isDark ? AppPalette.paper : AppPalette.green,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'قرآن كريم · أذكار · مواقيت الصلاة',
+                            style: TextStyle(
+                              fontFamily: AppText.ui,
+                              fontSize: 11.5,
+                              color: isDark
+                                  ? const Color(0xFF8FA39A)
+                                  : AppPalette.inkSoft,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
               for (final item in items) ...[
                 _tile(context, item, isDark),
                 const SizedBox(height: 10),

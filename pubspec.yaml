@@ -36,6 +36,7 @@ flutter:
     - assets/adhkar.json
     - assets/hadith/nawawi40.json
     - assets/hadith/qudsi40.json
+    - assets/branding/logo.jpg
   fonts:
     - family: Tajawal
       fonts:

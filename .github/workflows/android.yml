@@ -30,6 +30,7 @@ jobs:
           flutter create --platforms=android --org eg.noorquran --project-name app /tmp/scaffold
           cp -r /tmp/scaffold/android ./android
           cp android_overrides/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          cp -r android_overrides/res/. android/app/src/main/res/
 
       - name: Dependencies
         run: flutter pub get
