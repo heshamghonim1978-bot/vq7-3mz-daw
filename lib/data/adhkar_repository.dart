@@ -38,6 +38,9 @@ class AdhkarRepository {
 
   List<DhikrChapter> get chapters => _chapters;
 
+  /// توافق مع الشاشات القديمة التي كانت تسمّيها أقسامًا.
+  List<DhikrChapter> get categories => _chapters;
+
   List<DhikrChapter> get athkarChapters =>
       _chapters.where((c) => c.section == DhikrSection.athkar).toList(growable: false);
 
