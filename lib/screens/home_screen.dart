@@ -10,6 +10,7 @@ import '../widgets/countdown_ring.dart';
 import '../widgets/settings_sheet.dart';
 import 'dreams_screen.dart';
 import 'library_screen.dart';
+import 'tafsir_screen.dart';
 import 'tasbih_screen.dart';
 import 'calendar_screen.dart';
 import 'channels_screen.dart';
@@ -463,6 +464,11 @@ class _HomeScreenState extends State<HomeScreen> {
         label: 'المكتبة',
         icon: AppIcons.hadith,
         onTap: () => _push(const LibraryScreen())
+      ),
+      (
+        label: 'التفسير',
+        icon: AppIcons.quran,
+        onTap: () => _push(const TafsirScreen())
       ),
       (
         label: 'المسبحة',

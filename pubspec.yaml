@@ -41,6 +41,7 @@ flutter:
     - assets/quran/tajweed.json
     - assets/quran/riwayat.json
     - assets/books/
+    - assets/tafsir/
     - assets/hadith/nawawi40.json
     - assets/hadith/qudsi40.json
     - assets/branding/logo.jpg
