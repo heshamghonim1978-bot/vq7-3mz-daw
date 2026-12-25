@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 
 import '../core/design.dart';
 import '../data/hadith_repository.dart';
+import '../data/library_repository.dart';
 import '../widgets/app_icons.dart';
 import 'hadith_book_screen.dart';
+import 'library_screen.dart';
 
 class HadithScreen extends StatefulWidget {
   const HadithScreen({super.key});
@@ -104,10 +106,98 @@ class _HadithScreenState extends State<HadithScreen> {
               _bookTile(book, isDark),
               const SizedBox(height: 10),
             ],
+            const SizedBox(height: 4),
+            Text(
+              'كتب كاملة داخل التطبيق',
+              style: TextStyle(
+                fontFamily: AppText.ui,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: isDark ? AppPalette.gold : AppPalette.green,
+              ),
+            ),
+            const SizedBox(height: 8),
+            _bundledBookTile(isDark),
           ],
         ),
       ),
     );
+  }
+
+  /// رياض الصالحين: كتاب كامل مدمج، بيفتح على الأبواب.
+  Widget _bundledBookTile(bool isDark) {
+    final textColor = isDark ? AppPalette.paper : AppPalette.green;
+    final subColor = isDark ? const Color(0xFFB9C7C0) : AppPalette.inkSoft;
+    return Material(
+      color: isDark ? AppPalette.green : Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: _openRiyad,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: isDark
+                  ? AppPalette.gold.withValues(alpha: 0.14)
+                  : AppPalette.green.withValues(alpha: 0.07),
+            ),
+          ),
+          child: Row(
+            children: [
+              AppIcon(AppIcons.hadith,
+                  size: 22, color: isDark ? AppPalette.gold : AppPalette.green),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('رياض الصالحين',
+                        style: TextStyle(
+                            fontFamily: AppText.ui,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: textColor)),
+                    const SizedBox(height: 2),
+                    Text(
+                      'النووي (ت 676هـ / 1277م) — مؤسسة الرسالة، الطبعة الثالثة 1419هـ',
+                      style: TextStyle(
+                          fontFamily: AppText.ui, fontSize: 11, color: subColor),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_left,
+                  size: 20, color: isDark ? AppPalette.gold : AppPalette.green),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openRiyad() async {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+    try {
+      final book = await LibraryRepository.instance
+          .loadBookFromAsset('assets/books/riyad.json');
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => BookScreen(book: book)),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذّر فتح الكتاب: $error')),
+      );
+    }
   }
 
   Widget _bookTile(HadithBook book, bool isDark) {

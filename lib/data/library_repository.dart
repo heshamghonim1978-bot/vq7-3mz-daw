@@ -90,6 +90,32 @@ class LibraryRepository {
     _loaded = true;
   }
 
+  /// تحميل كتاب واحد من ملف مستقل (زي رياض الصالحين في قسم الحديث) من غير
+  /// ما يتحط في قائمة المكتبة.
+  Future<LibraryBook> loadBookFromAsset(String assetPath) async {
+    final raw = await rootBundle.loadString(assetPath);
+    final decoded = jsonDecode(raw) as Map<String, Object?>;
+    final book = (decoded['books'] as List).first as Map;
+    final sections = (book['sections'] as List? ?? const [])
+        .whereType<Map>()
+        .map((s) => BookSection(
+              title: (s['title'] ?? '').toString(),
+              text: (s['text'] ?? '').toString(),
+            ))
+        .where((s) => s.text.isNotEmpty)
+        .toList(growable: false);
+    return LibraryBook(
+      id: (book['id'] ?? '').toString(),
+      title: (book['title'] ?? '').toString(),
+      author: (book['author'] ?? '').toString(),
+      deathAh: (book['death_ah'] as num?)?.toInt() ?? 0,
+      deathCe: (book['death_ce'] as num?)?.toInt() ?? 0,
+      edition: (book['edition'] ?? '').toString(),
+      shelf: (book['shelf'] ?? '').toString(),
+      sections: sections,
+    );
+  }
+
   /// عنوان مقروء للفصل: العنوان الأصلي، ولو فاضي أول كلمات النص.
   static String displayTitle(BookSection section) {
     if (section.title.isNotEmpty) return section.title;
