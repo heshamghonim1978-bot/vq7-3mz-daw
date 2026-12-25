@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/design.dart';
 import '../main.dart' show themeModeNotifier;
 import '../services/settings.dart';
+import '../screens/notifications_screen.dart';
 import '../screens/storage_screen.dart';
 
 /// لوحة الإعدادات: الوضع الليلي/النهاري وحجم الخط.
@@ -87,6 +88,21 @@ class SettingsSheet extends StatelessWidget {
               },
             ),
             const SizedBox(height: 14),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.notifications_outlined),
+              title: const Text('الإشعارات والتنبيهات',
+                  style: TextStyle(fontFamily: AppText.ui, fontSize: 14)),
+              subtitle: const Text('أذكار وأذان وتنبيهات قبل وبعد الصلاة',
+                  style: TextStyle(fontFamily: AppText.ui, fontSize: 11)),
+              trailing: const Icon(Icons.chevron_left, size: 18),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
+                );
+              },
+            ),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.sd_storage_outlined),

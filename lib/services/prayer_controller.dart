@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../data/aladhan_service.dart';
+import '../data/notification_plan.dart';
 import '../data/prayer_times.dart';
+import 'notification_service.dart';
+import 'settings.dart';
 
 /// مصدر واحد للموقع والمواقيت، تستخدمه الشاشة الرئيسية وشاشة المواقيت معًا.
 class PrayerController extends ChangeNotifier {
@@ -25,6 +29,10 @@ class PrayerController extends ChangeNotifier {
   bool usingFallback = true;
   bool loading = false;
   String? error;
+
+  /// مصدر المواقيت الحالي: من AlAdhan أو حساب محلي.
+  String timesSource = 'حساب محلي';
+
   PrayerTimes? times;
 
   DateTime _now = DateTime.now();
@@ -68,17 +76,80 @@ class PrayerController extends ChangeNotifier {
       usingFallback = true;
       locationLabel = 'القاهرة (موقع افتراضي)';
     }
-    _compute();
+    await _loadTimes();
     loading = false;
     notifyListeners();
+    unawaited(rescheduleNotifications());
   }
 
-  void _compute() {
-    times = PrayerTimes.compute(
-      latitude: latitude,
-      longitude: longitude,
-      date: DateTime.now(),
-    );
+  /// يحمّل مواقيت اليوم من AlAdhan (الطريقة المصرية)، ولو الشبكة وقعت
+  /// يستخدم آخر كاش، ولو مفيش كاش يحسب محليًا.
+  Future<void> _loadTimes() async {
+    final today = DateTime.now();
+    Map<Prayer, DateTime>? remote;
+    try {
+      remote = await AladhanService.instance.timesFor(
+        day: today,
+        latitude: latitude,
+        longitude: longitude,
+      );
+    } catch (_) {
+      remote = null;
+    }
+    if (remote != null && remote.length >= 5) {
+      times = PrayerTimes(remote);
+      timesSource = 'AlAdhan — الطريقة المصرية';
+    } else {
+      times = PrayerTimes.compute(
+        latitude: latitude,
+        longitude: longitude,
+        date: today,
+      );
+      timesSource = 'حساب محلي (بدون إنترنت)';
+    }
+  }
+
+  /// يبني خطة ٧ أيام قادمة ويثبّتها في نظام الإشعارات.
+  Future<int> rescheduleNotifications() async {
+    try {
+      final settings = Settings.instance;
+      final planSettings = settings.planSettings;
+      final base = DateTime.now();
+      final today = DateTime(base.year, base.month, base.day);
+      final plan = <PlannedNotification>[];
+      for (var i = 0; i < NotificationIds.maxDaysAhead; i++) {
+        final day = today.add(Duration(days: i));
+        Map<Prayer, DateTime>? dayTimes;
+        if (i == 0 && times != null) {
+          dayTimes = times!.times;
+        } else {
+          try {
+            dayTimes = await AladhanService.instance.timesFor(
+              day: day,
+              latitude: latitude,
+              longitude: longitude,
+            );
+          } catch (_) {
+            dayTimes = null;
+          }
+          dayTimes ??= PrayerTimes.compute(
+            latitude: latitude,
+            longitude: longitude,
+            date: day,
+          ).times;
+        }
+        plan.addAll(buildDailyPlan(
+          day: day,
+          times: dayTimes,
+          settings: planSettings,
+          dayIndex: i,
+        ));
+      }
+      return await NotificationService.instance.applyPlan(plan);
+    } catch (e) {
+      debugPrint('rescheduleNotifications failed: $e');
+      return 0;
+    }
   }
 
   Prayer? get nextPrayer => times?.nextPrayer(_now);

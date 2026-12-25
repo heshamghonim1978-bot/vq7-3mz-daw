@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/notification_plan.dart';
+import '../data/prayer_times.dart';
+
 /// تخزين محلي بسيط. لو تعذّر الوصول إلى SharedPreferences، يعمل التطبيق
 /// بذاكرة مؤقتة داخل الجلسة بدل أن يتوقف.
 class Settings {
@@ -35,6 +38,18 @@ class Settings {
   static const _kReciterId = 'reciter_id';
   static const _kMoshafId = 'moshaf_id';
   static const _kReciterName = 'reciter_name';
+  static const _kAthkarTimes = 'athkar_reminder_times';
+  static const _kAthkarSound = 'athkar_reminder_sound';
+  static const _kQuietHours = 'quiet_hours';
+  static const _kAdhanPrayers = 'adhan_prayers';
+  static const _kAdhanSound = 'adhan_sound';
+  static const _kMuteAdhanQuiet = 'adhan_mute_quiet';
+  static const _kBeforeMinutes = 'prayer_before_minutes';
+  static const _kAfterMinutes = 'prayer_after_minutes';
+  static const _kCustomAdhkar = 'custom_adhkar';
+  static const _kAdhkarFavorites = 'adhkar_favorites';
+  static const _kAutoScroll = 'adhkar_auto_scroll';
+  static const _kNotificationsAsked = 'notifications_asked';
 
   int? _getInt(String key) => _prefs?.getInt(key) ?? (_memory[key] as int?);
   String? _getString(String key) =>
@@ -143,6 +158,149 @@ class Settings {
     await _setString(_kTasbihDay, _todayKey());
     await _setInt(_kTasbihCount, value);
   }
+
+  // ---------- إشعارات الأذكار والصلاة ----------
+
+  /// أوقات تنبيهات الأذكار كدقائق من منتصف الليل.
+  List<int> get athkarReminderMinutes {
+    final raw = _getStringList(_kAthkarTimes);
+    final out = <int>[];
+    for (final item in raw) {
+      final parsed = parseTimeOfDay(item);
+      if (parsed != null) out.add(parsed);
+    }
+    out.sort();
+    return out;
+  }
+
+  Future<void> setAthkarReminderMinutes(List<int> minutes) async {
+    final unique = minutes.where((m) => m >= 0 && m < 24 * 60).toSet().toList()..sort();
+    await _setStringList(
+        _kAthkarTimes, unique.map(formatTimeOfDay).toList(growable: false));
+  }
+
+  bool get athkarReminderSound => _getInt(_kAthkarSound) != 0;
+
+  Future<void> setAthkarReminderSound(bool value) =>
+      _setInt(_kAthkarSound, value ? 1 : 0);
+
+  QuietHours get quietHours {
+    final raw = _getString(_kQuietHours);
+    if (raw == null || raw.isEmpty) return const QuietHours();
+    try {
+      return QuietHours.fromJson(jsonDecode(raw) as Map<String, Object?>);
+    } catch (_) {
+      return const QuietHours();
+    }
+  }
+
+  Future<void> setQuietHours(QuietHours hours) =>
+      _setString(_kQuietHours, jsonEncode(hours.toJson()));
+
+  Set<Prayer> get adhanPrayers {
+    final raw = _getStringList(_kAdhanPrayers);
+    if (raw.isEmpty) {
+      return {Prayer.fajr, Prayer.dhuhr, Prayer.asr, Prayer.maghrib, Prayer.isha};
+    }
+    final out = <Prayer>{};
+    for (final name in raw) {
+      for (final prayer in Prayer.values) {
+        if (prayer.name == name) out.add(prayer);
+      }
+    }
+    return out;
+  }
+
+  Future<void> setAdhanPrayers(Set<Prayer> prayers) => _setStringList(
+      _kAdhanPrayers, prayers.map((p) => p.name).toList(growable: false));
+
+  AdhanSound get adhanSound {
+    final raw = _getString(_kAdhanSound);
+    for (final sound in AdhanSound.values) {
+      if (sound.name == raw) return sound;
+    }
+    return AdhanSound.full;
+  }
+
+  Future<void> setAdhanSound(AdhanSound sound) => _setString(_kAdhanSound, sound.name);
+
+  bool get muteAdhanInQuietHours => _getInt(_kMuteAdhanQuiet) == 1;
+
+  Future<void> setMuteAdhanInQuietHours(bool value) =>
+      _setInt(_kMuteAdhanQuiet, value ? 1 : 0);
+
+  int get beforePrayerMinutes => _getInt(_kBeforeMinutes) ?? 15;
+
+  Future<void> setBeforePrayerMinutes(int minutes) =>
+      _setInt(_kBeforeMinutes, minutes.clamp(0, 120));
+
+  int get afterPrayerMinutes => _getInt(_kAfterMinutes) ?? 0;
+
+  Future<void> setAfterPrayerMinutes(int minutes) =>
+      _setInt(_kAfterMinutes, minutes.clamp(0, 120));
+
+  bool get notificationsAsked => _getInt(_kNotificationsAsked) == 1;
+
+  Future<void> setNotificationsAsked() => _setInt(_kNotificationsAsked, 1);
+
+  PlanSettings get planSettings => PlanSettings(
+        athkarMinutes: athkarReminderMinutes,
+        athkarSound: athkarReminderSound,
+        quiet: quietHours,
+        adhanPrayers: adhanPrayers,
+        adhanSound: adhanSound,
+        muteAdhanInQuietHours: muteAdhanInQuietHours,
+        beforeMinutes: beforePrayerMinutes,
+        afterMinutes: afterPrayerMinutes,
+      );
+
+  // ---------- أذكار مخصصة ومفضلة ----------
+
+  List<Map<String, String>> get customAdhkar {
+    final raw = _getString(_kCustomAdhkar);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      return decoded
+          .whereType<Map>()
+          .map((e) => {
+                'title': (e['title'] ?? '').toString(),
+                'text': (e['text'] ?? '').toString(),
+              })
+          .where((e) => e['text']!.isNotEmpty)
+          .toList(growable: false);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> addCustomDhikr({required String title, required String text}) async {
+    final list = [...customAdhkar, {'title': title, 'text': text}];
+    await _setString(_kCustomAdhkar, jsonEncode(list));
+  }
+
+  Future<void> removeCustomDhikr(int index) async {
+    final list = [...customAdhkar];
+    if (index < 0 || index >= list.length) return;
+    list.removeAt(index);
+    await _setString(_kCustomAdhkar, jsonEncode(list));
+  }
+
+  Set<String> get adhkarFavorites => _getStringList(_kAdhkarFavorites).toSet();
+
+  Future<bool> toggleAdhkarFavorite(String id) async {
+    final set = adhkarFavorites;
+    final added = !set.remove(id);
+    if (added) set.add(id);
+    await _setStringList(_kAdhkarFavorites, set.toList(growable: false));
+    return added;
+  }
+
+  bool get autoScrollEnabled => _getInt(_kAutoScroll) == 1;
+
+  Future<void> setAutoScrollEnabled(bool value) =>
+      _setInt(_kAutoScroll, value ? 1 : 0);
 
   String _todayKey() {
     final now = DateTime.now();

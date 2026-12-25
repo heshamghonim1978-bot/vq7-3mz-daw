@@ -6,6 +6,7 @@ import 'package:just_audio_background/just_audio_background.dart';
 
 import 'core/design.dart';
 import 'screens/home_shell.dart';
+import 'services/notification_service.dart';
 import 'services/settings.dart';
 
 final ValueNotifier<ThemeMode> themeModeNotifier =
@@ -34,8 +35,10 @@ Future<void> bootstrap() async {
   bootReady.value = false;
   bootError.value = null;
 
+  Settings? loaded;
   try {
     final settings = await Settings.load().timeout(const Duration(seconds: 10));
+    loaded = settings;
     themeModeNotifier.value = switch (settings.themeMode) {
       ThemeModeKey.light => ThemeMode.light,
       ThemeModeKey.dark => ThemeMode.dark,
@@ -43,6 +46,16 @@ Future<void> bootstrap() async {
     };
   } catch (error) {
     bootError.value = 'تعذّر تحميل الإعدادات: $error';
+  }
+
+  try {
+    await NotificationService.instance.init();
+    if (loaded != null && !loaded.notificationsAsked) {
+      await NotificationService.instance.requestPermissions();
+      await loaded.setNotificationsAsked();
+    }
+  } catch (_) {
+    // الإشعارات مش إلزامية لفتح التطبيق.
   }
 
   try {

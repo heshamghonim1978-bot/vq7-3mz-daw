@@ -23,6 +23,9 @@ dependencies:
   path_provider: ^2.1.4
   url_launcher: ^6.3.0
   video_player: ^2.9.2
+  flutter_local_notifications: ^17.2.4
+  timezone: ^0.9.4
+  flutter_timezone: ^3.0.1
 
 dev_dependencies:
   flutter_test:

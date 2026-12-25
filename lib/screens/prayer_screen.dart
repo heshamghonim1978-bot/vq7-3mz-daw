@@ -1,11 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
 import 'package:flutter_compass/flutter_compass.dart';
 
 import '../core/design.dart';
 import '../data/prayer_times.dart';
 import '../services/prayer_controller.dart';
+import 'notifications_screen.dart';
 import '../widgets/app_icons.dart';
 import '../widgets/countdown_ring.dart';
 
@@ -66,6 +68,13 @@ class _PrayerScreenState extends State<PrayerScreen> {
       appBar: AppBar(
         title: const Text('المواقيت والقبلة'),
         actions: [
+          IconButton(
+            tooltip: 'الأذان والتنبيهات',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
+            ),
+            icon: const Icon(Icons.notifications_none),
+          ),
           IconButton(
             tooltip: 'تحديث الموقع',
             onPressed: _prayer.refresh,
