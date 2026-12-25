@@ -17,6 +17,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('2'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('تصفير'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('تصفير'));
     await tester.pumpAndSettle();
     expect(find.text('0'), findsWidgets);

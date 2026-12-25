@@ -38,13 +38,18 @@ class _TasbihPanelState extends State<TasbihPanel> with WidgetsBindingObserver {
   int _goal = 33;
   int _lifetime = 0;
   String _phrase = AdhkarRepository.tasbihPhrases.first;
-  bool _loaded = false;
+
+  /// بعد أول لمسة في الشاشة، ردّ الأداة المتأخر مايلغيش عدّاد المستخدم.
+  bool _touched = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(_load());
+    // الشاشة بتفتح فورًا بقيم التخزين المحلي، ومش بتستنى رد الأداة.
+    _count = Settings.instance.tasbihCount;
+    _goal = Settings.instance.tasbihGoal;
+    unawaited(_syncFromNative());
   }
 
   @override
@@ -56,37 +61,38 @@ class _TasbihPanelState extends State<TasbihPanel> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // الأداة ممكن تكون زوّدت العدّاد والتطبيق مقفول — نقرأ الحالة تاني.
-    if (state == AppLifecycleState.resumed) unawaited(_load());
+    if (state == AppLifecycleState.resumed) {
+      // الأداة ممكن تكون زوّدت العدّاد والتطبيق مقفول — نقرأ الحالة تاني.
+      _touched = false;
+      unawaited(_syncFromNative());
+    }
   }
 
-  Future<void> _load() async {
+  /// بتقرأ العدّاد المشترك من الجهاز (نفس المكان اللي أداة الشاشة الرئيسية
+  /// بتكتب فيه) من غير ما تعطّل الشاشة لو الأداة مش متاحة.
+  Future<void> _syncFromNative() async {
     final native = await TasbihBridge.read();
-    if (!mounted) return;
+    if (native == null || !mounted || _touched) return;
     setState(() {
-      if (native != null) {
-        _count = native.count;
-        _goal = native.goal > 0 ? native.goal : 33;
-        _phrase = native.phrase.isEmpty
-            ? AdhkarRepository.tasbihPhrases.first
-            : native.phrase;
-        _lifetime = native.lifetime;
-      } else {
-        _count = Settings.instance.tasbihCount;
-        _goal = Settings.instance.tasbihGoal;
-      }
-      _loaded = true;
+      _count = native.count;
+      _goal = native.goal > 0 ? native.goal : 33;
+      _phrase = native.phrase.isEmpty
+          ? AdhkarRepository.tasbihPhrases.first
+          : native.phrase;
+      _lifetime = native.lifetime;
     });
   }
 
   Future<void> _save() async {
-    await TasbihBridge.write(TasbihState(
+    _touched = true;
+    await Settings.instance.setTasbihGoal(_goal);
+    await Settings.instance.setTasbihCount(_count);
+    unawaited(TasbihBridge.write(TasbihState(
       count: _count,
       goal: _goal,
       phrase: _phrase,
       lifetime: _lifetime,
-    ));
-    await Settings.instance.setTasbihGoal(_goal);
-    await Settings.instance.setTasbihCount(_count);
+    )));
   }
 
   Future<void> _increment() async {
@@ -127,9 +133,6 @@ class _TasbihPanelState extends State<TasbihPanel> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    if (!_loaded) {
-      return const Center(child: CircularProgressIndicator());
-    }
     final progress = _goal <= 0 ? 0.0 : (_count / _goal).clamp(0.0, 1.0);
     final done = _goal > 0 && _count >= _goal;
 
