@@ -6,6 +6,7 @@ import 'package:just_audio/just_audio.dart';
 import '../core/design.dart';
 import '../data/ayah_audio.dart';
 import '../data/quran_repository.dart';
+import '../services/hifz_download_service.dart';
 import '../services/settings.dart';
 
 /// الحفظ والمراجعة: تكرار آية أو مقطع بسرعة ووقفة يختارها، إخفاء النص
@@ -32,6 +33,14 @@ class _HifzScreenState extends State<HifzScreen> {
   Set<int> _memorized = {};
   final Set<int> _revealed = {};
 
+  bool _downloaded = false;
+  bool _downloading = false;
+  int _downloadDone = 0;
+  int _downloadTotal = 0;
+  int? _estimateBytes;
+  bool _cancelDownload = false;
+  int _downloadedBytes = 0;
+
   @override
   void initState() {
     super.initState();
@@ -48,6 +57,90 @@ class _HifzScreenState extends State<HifzScreen> {
       _to = surah.ayahCount.clamp(1, 7);
       _memorized = _settings.hifzMemorized(surah.number);
     });
+    await _refreshDownloadState();
+  }
+
+  /// يحدّث حالة التحميل أوفلاين للسورة والقارئ الحاليين.
+  Future<void> _refreshDownloadState() async {
+    final surah = _surah;
+    if (surah == null) return;
+    final service = HifzDownloadService.instance;
+    final reciter = _settings.hifzReciter;
+    final downloaded =
+        await service.isDownloaded(reciter, surah.number, surah.ayahCount);
+    final bytes =
+        downloaded ? await service.downloadedBytes(reciter, surah.number) : 0;
+    if (!mounted) return;
+    setState(() {
+      _downloaded = downloaded;
+      _downloadedBytes = bytes;
+      _estimateBytes = null;
+    });
+    if (!downloaded) {
+      final estimate =
+          await service.estimateBytes(reciter, surah.number, surah.ayahCount);
+      if (!mounted) return;
+      setState(() => _estimateBytes = estimate);
+    }
+  }
+
+  Future<void> _downloadSurah() async {
+    final surah = _surah;
+    if (surah == null || _downloading) return;
+    setState(() {
+      _downloading = true;
+      _cancelDownload = false;
+      _downloadDone = 0;
+      _downloadTotal = surah.ayahCount;
+      _error = null;
+    });
+    await HifzDownloadService.instance.download(
+      reciter: _settings.hifzReciter,
+      surah: surah.number,
+      ayahCount: surah.ayahCount,
+      isCancelled: () => _cancelDownload,
+      onProgress: (done, total) {
+        if (!mounted) return;
+        setState(() {
+          _downloadDone = done;
+          _downloadTotal = total;
+        });
+      },
+    );
+    if (!mounted) return;
+    setState(() => _downloading = false);
+    await _refreshDownloadState();
+    if (!mounted) return;
+    if (!_downloaded) {
+      setState(() => _error =
+          'التحميل ما اكتملش. جرّب تاني — الملفات اللي نزلت مش هتتحمّل مرتين.');
+    }
+  }
+
+  Future<void> _deleteSurah() async {
+    final surah = _surah;
+    if (surah == null) return;
+    await HifzDownloadService.instance
+        .delete(_settings.hifzReciter, surah.number);
+    await _refreshDownloadState();
+  }
+
+  /// يشغّل آية من الملف المحلي لو محمّل، وإلا من الشبكة.
+  Future<void> _setSource(int ayah) async {
+    final surah = _surah;
+    if (surah == null) return;
+    final file = await HifzDownloadService.instance
+        .fileFor(_settings.hifzReciter, surah.number, ayah);
+    if (await file.exists()) {
+      await _player.setFilePath(file.path);
+    } else {
+      await _player.setUrl(AyahAudio.url(
+        reciter: _settings.hifzReciter,
+        surah: surah.number,
+        ayah: ayah,
+      ));
+    }
+    await _player.setSpeed(_settings.hifzSpeed);
   }
 
   @override
@@ -85,12 +178,7 @@ class _HifzScreenState extends State<HifzScreen> {
         if (_cancelled) break;
         if (mounted) setState(() => _currentRepeat = round + 1);
         try {
-          await _player.setUrl(AyahAudio.url(
-            reciter: _settings.hifzReciter,
-            surah: surah.number,
-            ayah: ayah,
-          ));
-          await _player.setSpeed(_settings.hifzSpeed);
+          await _setSource(ayah);
           await _player.play();
         } catch (error) {
           if (mounted) {
@@ -130,12 +218,7 @@ class _HifzScreenState extends State<HifzScreen> {
       _cancelled = false;
     });
     try {
-      await _player.setUrl(AyahAudio.url(
-        reciter: _settings.hifzReciter,
-        surah: surah.number,
-        ayah: ayah,
-      ));
-      await _player.setSpeed(_settings.hifzSpeed);
+      await _setSource(ayah);
       await _player.play();
     } catch (_) {
       if (mounted) setState(() => _error = 'تعذّر تحميل التلاوة.');
@@ -209,6 +292,7 @@ class _HifzScreenState extends State<HifzScreen> {
       _memorized = _settings.hifzMemorized(selected.number);
       _revealed.clear();
     });
+    await _refreshDownloadState();
   }
 
   @override
@@ -364,6 +448,7 @@ class _HifzScreenState extends State<HifzScreen> {
                               if (value == null) return;
                               await _settings.setHifzReciter(value);
                               setState(() {});
+                              await _refreshDownloadState();
                             },
                           ),
                           SwitchListTile(
@@ -446,6 +531,83 @@ class _HifzScreenState extends State<HifzScreen> {
                           const Text(
                             'علامة «حفظت» بتحطها بنفسك — مفيش تقييم ولا تصحيح آلي.',
                             style: TextStyle(fontFamily: AppText.ui, fontSize: 11),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('تلاوة السورة أوفلاين',
+                              style: TextStyle(
+                                  fontFamily: AppText.ui,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                  color: accent)),
+                          const SizedBox(height: 6),
+                          if (_downloading) ...[
+                            Text(
+                              'بيتحمّل: $_downloadDone من $_downloadTotal آية',
+                              style: const TextStyle(
+                                  fontFamily: AppText.ui, fontSize: 12),
+                            ),
+                            const SizedBox(height: 8),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: LinearProgressIndicator(
+                                value: _downloadTotal == 0
+                                    ? null
+                                    : _downloadDone / _downloadTotal,
+                                minHeight: 8,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextButton(
+                              onPressed: () =>
+                                  setState(() => _cancelDownload = true),
+                              child: const Text('إيقاف التحميل',
+                                  style: TextStyle(fontFamily: AppText.ui)),
+                            ),
+                          ] else if (_downloaded) ...[
+                            Text(
+                              'متاحة أوفلاين (${HifzDownloadService.formatBytes(_downloadedBytes)}) — التكرار بيشتغل بدون إنترنت.',
+                              style: const TextStyle(
+                                  fontFamily: AppText.ui, fontSize: 12),
+                            ),
+                            const SizedBox(height: 8),
+                            OutlinedButton.icon(
+                              onPressed: _deleteSurah,
+                              icon: const Icon(Icons.delete_outline, size: 18),
+                              label: const Text('حذف التلاوة من الجهاز',
+                                  style: TextStyle(fontFamily: AppText.ui)),
+                            ),
+                          ] else ...[
+                            Text(
+                              _estimateBytes == null
+                                  ? 'بنجهّز الحجم التقديري…'
+                                  : 'الحجم التقديري: ${HifzDownloadService.formatBytes(_estimateBytes!)} (${surah.ayahCount} آية)',
+                              style: const TextStyle(
+                                  fontFamily: AppText.ui, fontSize: 12),
+                            ),
+                            const SizedBox(height: 8),
+                            FilledButton.icon(
+                              onPressed: _estimateBytes == null
+                                  ? null
+                                  : _downloadSurah,
+                              icon: const Icon(Icons.download, size: 18),
+                              label: const Text('تحميل تلاوة السورة',
+                                  style: TextStyle(fontFamily: AppText.ui)),
+                            ),
+                          ],
+                          const SizedBox(height: 4),
+                          const Text(
+                            'التحميل مرة واحدة لكل سورة ولكل قارئ، والملف الموجود مش بيتحمّل تاني.',
+                            style: TextStyle(fontFamily: AppText.ui, fontSize: 10),
                           ),
                         ],
                       ),

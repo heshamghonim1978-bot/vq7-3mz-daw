@@ -8,6 +8,13 @@ import '../services/settings.dart';
 import '../widgets/app_icons.dart';
 import '../widgets/countdown_ring.dart';
 import '../widgets/settings_sheet.dart';
+import 'calendar_screen.dart';
+import 'channels_screen.dart';
+import 'hadith_screen.dart';
+import 'hifz_screen.dart';
+import 'mosques_screen.dart';
+import 'prayer_screen.dart';
+import 'reciters_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.onSelectTab});
@@ -95,9 +102,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 14),
                 _timesStrip(context, isDark),
                 const SizedBox(height: 18),
-                _sectionTitle(context, 'اختصارات'),
+                _sectionTitle(context, 'الأقسام'),
                 const SizedBox(height: 10),
-                _shortcuts(context, isDark),
+                _sectionsGrid(context, isDark),
                 const SizedBox(height: 18),
                 _dhikrCard(context, isDark),
                 const SizedBox(height: 12),
@@ -195,7 +202,68 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            _stripChip(
+              icon: Icons.access_time,
+              text: _timezoneLabel(now),
+              isDark: isDark,
+            ),
+            const SizedBox(width: 8),
+            _stripChip(
+              icon: Icons.nights_stay_outlined,
+              text: hijri.label,
+              isDark: isDark,
+            ),
+          ],
+        ),
       ],
+    );
+  }
+
+  String _timezoneLabel(DateTime now) {
+    final offset = now.timeZoneOffset;
+    final sign = offset.isNegative ? '-' : '+';
+    final hours = offset.inHours.abs().toString().padLeft(2, '0');
+    final minutes = (offset.inMinutes.abs() % 60).toString().padLeft(2, '0');
+    return 'UTC$sign$hours:$minutes';
+  }
+
+  Widget _stripChip({
+    required IconData icon,
+    required String text,
+    required bool isDark,
+  }) {
+    return Flexible(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: isDark
+              ? AppPalette.greenSoft
+              : AppPalette.green.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon,
+                size: 13, color: isDark ? AppPalette.gold : AppPalette.green),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                text,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: AppText.ui,
+                  fontSize: 11,
+                  color: isDark ? AppPalette.paper : AppPalette.green,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -342,57 +410,111 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _shortcuts(BuildContext context, bool isDark) {
-    final items = <({String label, String icon, int tab})>[
-      (label: 'المصحف', icon: AppIcons.quran, tab: 1),
-      (label: 'الإذاعات', icon: AppIcons.radio, tab: 2),
-      (label: 'الأذكار', icon: AppIcons.adhkar, tab: 3),
-      (label: 'القبلة', icon: AppIcons.qibla, tab: 4),
-      (label: 'المزيد', icon: AppIcons.more, tab: 4),
+  /// شبكة الأقسام: كل مربع بيفتح شاشة حقيقية — مفيش عنصر شكله زرار ومش بيعمل حاجة.
+  Widget _sectionsGrid(BuildContext context, bool isDark) {
+    final items = <({String label, String icon, VoidCallback onTap})>[
+      (label: 'المصحف', icon: AppIcons.quran, onTap: () => widget.onSelectTab(1)),
+      (label: 'الأذكار', icon: AppIcons.adhkar, onTap: () => widget.onSelectTab(3)),
+      (
+        label: 'المواقيت والقبلة',
+        icon: AppIcons.qibla,
+        onTap: () => _push(const PrayerScreen())
+      ),
+      (label: 'الإذاعات', icon: AppIcons.radio, onTap: () => widget.onSelectTab(2)),
+      (
+        label: 'قنوات القرآن',
+        icon: AppIcons.tv,
+        onTap: () => _push(const ChannelsScreen())
+      ),
+      (
+        label: 'الحديث الشريف',
+        icon: AppIcons.hadith,
+        onTap: () => _push(const HadithScreen())
+      ),
+      (
+        label: 'التقويم والمناسبات',
+        icon: AppIcons.calendar,
+        onTap: () => _push(const CalendarScreen())
+      ),
+      (
+        label: 'المساجد المجاورة',
+        icon: AppIcons.mosque,
+        onTap: () => _push(const MosquesScreen())
+      ),
+      (
+        label: 'الحفظ والمراجعة',
+        icon: AppIcons.quran,
+        onTap: () => _push(const HifzScreen())
+      ),
+      (
+        label: 'القرّاء',
+        icon: AppIcons.radio,
+        onTap: () => _push(const RecitersScreen())
+      ),
+      (
+        label: 'المسبحة',
+        icon: AppIcons.adhkar,
+        onTap: () => widget.onSelectTab(3)
+      ),
+      (
+        label: 'الإعدادات',
+        icon: AppIcons.settings,
+        onTap: () => SettingsSheet.show(context)
+      ),
     ];
-    return Row(
+    return GridView.count(
+      crossAxisCount: 3,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 10,
+      crossAxisSpacing: 10,
+      childAspectRatio: 0.95,
       children: [
         for (final item in items)
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
-              child: InkWell(
+          InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: item.onTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+              decoration: BoxDecoration(
+                color: isDark ? AppPalette.green : Colors.white,
                 borderRadius: BorderRadius.circular(18),
-                onTap: () => widget.onSelectTab(item.tab),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  decoration: BoxDecoration(
-                    color: isDark ? AppPalette.green : Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: isDark
-                          ? AppPalette.gold.withValues(alpha: 0.14)
-                          : AppPalette.green.withValues(alpha: 0.07),
+                border: Border.all(
+                  color: isDark
+                      ? AppPalette.gold.withValues(alpha: 0.16)
+                      : AppPalette.green.withValues(alpha: 0.08),
+                ),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  AppIcon(item.icon,
+                      size: 26,
+                      color: isDark ? AppPalette.gold : AppPalette.green),
+                  const SizedBox(height: 8),
+                  Text(
+                    item.label,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: AppText.ui,
+                      fontSize: 11,
+                      height: 1.3,
+                      fontWeight: FontWeight.w600,
+                      color: isDark ? AppPalette.paper : AppPalette.green,
                     ),
                   ),
-                  child: Column(
-                    children: [
-                      AppIcon(item.icon,
-                          size: 24,
-                          color: isDark ? AppPalette.gold : AppPalette.green),
-                      const SizedBox(height: 8),
-                      Text(
-                        item.label,
-                        style: TextStyle(
-                          fontFamily: AppText.ui,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? AppPalette.paper : AppPalette.green,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                ],
               ),
             ),
           ),
       ],
     );
+  }
+
+  void _push(Widget screen) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
   }
 
   Widget _dhikrCard(BuildContext context, bool isDark) {
