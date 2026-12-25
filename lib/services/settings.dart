@@ -58,6 +58,17 @@ class Settings {
   static const _kHifzReciter = 'hifz_reciter';
   static const _kRiwaya = 'quran_riwaya';
 
+  /// المدينة المختارة يدويًا (اسمها)، أو null لو بنستخدم موقع الجهاز.
+  String? get manualCity => _getString('manual_city');
+
+  Future<void> setManualCity(String? city) async {
+    if (city == null) {
+      await _removeString('manual_city');
+    } else {
+      await _setString('manual_city', city);
+    }
+  }
+
   int? _getInt(String key) => _prefs?.getInt(key) ?? (_memory[key] as int?);
   String? _getString(String key) =>
       _prefs?.getString(key) ?? (_memory[key] as String?);
@@ -67,6 +78,11 @@ class Settings {
   Future<void> _setInt(String key, int value) async {
     _memory[key] = value;
     await _prefs?.setInt(key, value);
+  }
+
+  Future<void> _removeString(String key) async {
+    _memory.remove(key);
+    await _prefs?.remove(key);
   }
 
   Future<void> _setString(String key, String value) async {

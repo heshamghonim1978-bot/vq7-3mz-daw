@@ -87,7 +87,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         ),
                       ),
                       Text(
-                        'اليوم: ${hijriToday.label}',
+                        'اليوم: ${_bothDates(todayDate)}',
                         style: TextStyle(
                           fontFamily: AppText.ui,
                           fontSize: 11,
@@ -160,6 +160,19 @@ class _CalendarScreenState extends State<CalendarScreen> {
     );
   }
 
+
+  /// التاريخ الميلادي بصيغة مقروءة: «الخميس 26 ديسمبر 2026».
+  String _gregorianLabel(DateTime date) {
+    final weekday = _weekdays[date.weekday % 7];
+    return '$weekday ${date.day} ${_gregorianMonths[date.month - 1]} ${date.year}';
+  }
+
+  /// الهجري والميلادي معًا في سطر واحد.
+  String _bothDates(DateTime date) {
+    final hijri = HijriCalendar.instance.hijriOf(date);
+    return '${_gregorianLabel(date)} — ${hijri.day} ${HijriDate.monthNames[hijri.month - 1]} ${hijri.year}هـ';
+  }
+
   Widget _grid(BuildContext context, bool isDark, DateTime today) {
     final days = _month.days;
     if (days.isEmpty) {
@@ -210,21 +223,48 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               ? Border.all(color: AppPalette.gold)
                               : null,
                         ),
-                        child: Center(
-                          child: day == null
-                              ? const SizedBox.shrink()
-                              : Text(
-                                  '${HijriCalendar.instance.hijriOf(day).day}',
-                                  style: TextStyle(
-                                    fontFamily: AppText.ui,
-                                    fontSize: 13,
-                                    fontWeight: _sameDay(day, today)
-                                        ? FontWeight.w700
-                                        : FontWeight.w400,
-                                    color: isDark ? AppPalette.paper : AppPalette.ink,
+                        child: day == null
+                            ? const SizedBox.shrink()
+                            : Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    _weekdays[day.weekday % 7].substring(0, 3),
+                                    style: TextStyle(
+                                      fontFamily: AppText.ui,
+                                      fontSize: 8,
+                                      height: 1.1,
+                                      color: isDark
+                                          ? const Color(0xFF8FA39A)
+                                          : AppPalette.inkSoft,
+                                    ),
                                   ),
-                                ),
-                        ),
+                                  Text(
+                                    '${HijriCalendar.instance.hijriOf(day).day}',
+                                    style: TextStyle(
+                                      fontFamily: AppText.ui,
+                                      fontSize: 13,
+                                      height: 1.15,
+                                      fontWeight: _sameDay(day, today)
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color:
+                                          isDark ? AppPalette.paper : AppPalette.ink,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${day.day} ${_gregorianMonths[day.month - 1]}',
+                                    style: TextStyle(
+                                      fontFamily: AppText.ui,
+                                      fontSize: 7.5,
+                                      height: 1.1,
+                                      color: isDark
+                                          ? const Color(0xFF8FA39A)
+                                          : AppPalette.inkSoft,
+                                    ),
+                                  ),
+                                ],
+                              ),
                       ),
                     ),
                   ),
