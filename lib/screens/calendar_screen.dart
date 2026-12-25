@@ -14,6 +14,8 @@ class CalendarScreen extends StatefulWidget {
 
 class _CalendarScreenState extends State<CalendarScreen> {
   static const _weekdays = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
+  /// أسماء مختصرة واضحة للشبكة (بدون «ال» عشان ماتتلخبطش).
+  static const _weekdaysShort = ['سبت', 'أحد', 'اثن', 'ثلا', 'أرب', 'خمي', 'جمع'];
   static const _gregorianMonths = [
     'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
     'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
@@ -106,11 +108,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
             const SizedBox(height: 6),
             Row(
               children: [
-                for (final day in _weekdays)
+                for (final day in _weekdaysShort)
                   Expanded(
                     child: Center(
                       child: Text(
-                        day.substring(0, 3),
+                        day,
                         style: TextStyle(
                           fontFamily: AppText.ui,
                           fontSize: 10,
@@ -160,6 +162,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
     );
   }
 
+
+  /// ترتيب الأسبوع عندنا يبدأ بالسبت: [6,7,1,2,3,4,5].
+  static int _weekdayIndex(DateTime date) {
+    const order = [6, 7, 1, 2, 3, 4, 5];
+    return order.indexOf(date.weekday);
+  }
 
   /// التاريخ الميلادي بصيغة مقروءة: «الخميس 26 ديسمبر 2026».
   String _gregorianLabel(DateTime date) {
@@ -229,7 +237,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
-                                    _weekdays[day.weekday % 7].substring(0, 3),
+                                    _weekdaysShort[_weekdayIndex(day)],
                                     style: TextStyle(
                                       fontFamily: AppText.ui,
                                       fontSize: 8,
