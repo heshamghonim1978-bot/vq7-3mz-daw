@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 
 import '../data/hadith_repository.dart';
+import 'hifz_download_service.dart';
 import '../data/reciters_repository.dart';
 import '../data/tafsir_service.dart';
 
@@ -11,14 +12,19 @@ class StorageUsage {
     required this.hadithPerBook,
     required this.tafsirBytes,
     required this.surahBytes,
+    this.hifzEntries = const [],
   });
 
   final Map<String, int> hadithPerBook;
   final int tafsirBytes;
   final int surahBytes;
 
+  /// تلاوات الحفظ المحمّلة: (القارئ، رقم السورة، البايتات)
+  final List<({String reciter, int surah, int bytes})> hifzEntries;
+
   int get hadithBytes => hadithPerBook.values.fold(0, (a, b) => a + b);
-  int get total => hadithBytes + tafsirBytes + surahBytes;
+  int get hifzBytes => hifzEntries.fold(0, (a, b) => a + b.bytes);
+  int get total => hadithBytes + tafsirBytes + surahBytes + hifzBytes;
 }
 
 /// حساب ومسح المساحة التي تستهلكها التحميلات على الجهاز.
@@ -54,10 +60,19 @@ class StorageService {
     }
     final tafsirBytes = await _dirSize(await _dir('tafsir'));
     final surahBytes = await _dirSize(await _dir('surahs'));
+    final hifz = <({String reciter, int surah, int bytes})>[];
+    final downloads = await HifzDownloadService.instance.allDownloads();
+    downloads.forEach((folder, surahs) {
+      surahs.forEach((surah, bytes) {
+        hifz.add((reciter: folder, surah: surah, bytes: bytes));
+      });
+    });
+    hifz.sort((a, b) => b.bytes.compareTo(a.bytes));
     return StorageUsage(
       hadithPerBook: perBook,
       tafsirBytes: tafsirBytes,
       surahBytes: surahBytes,
+      hifzEntries: hifz,
     );
   }
 
@@ -75,12 +90,27 @@ class StorageService {
     await dir.delete(recursive: true);
   }
 
+  /// يمسح تلاوة سورة محمّلة للحفظ. [folder] هو مجلد القارئ على الجهاز.
+  Future<void> clearHifzSurah(String folder, int surah) async {
+    final base = await getApplicationSupportDirectory();
+    final dir = Directory(
+        '${base.path}/hifz/$folder/${surah.toString().padLeft(3, '0')}');
+    if (await dir.exists()) await dir.delete(recursive: true);
+  }
+
+  Future<void> clearAllHifz() async {
+    final base = await getApplicationSupportDirectory();
+    final dir = Directory('${base.path}/hifz');
+    if (await dir.exists()) await dir.delete(recursive: true);
+  }
+
   Future<void> clearAll() async {
     for (final book in kHadithBooks.where((b) => !b.bundled)) {
       await clearHadith(book);
     }
     await clearTafsir();
     await clearSurahs();
+    await clearAllHifz();
   }
 
   static String formatBytes(int bytes) {

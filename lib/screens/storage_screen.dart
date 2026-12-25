@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/design.dart';
 import '../data/hadith_repository.dart';
+import '../data/quran_repository.dart';
 import '../services/storage_service.dart';
 
 class StorageScreen extends StatefulWidget {
@@ -23,6 +24,11 @@ class _StorageScreenState extends State<StorageScreen> {
 
   Future<void> _refresh() async {
     setState(() => _loading = true);
+    try {
+      await QuranRepository.instance.load();
+    } catch (_) {
+      // أسماء السور رفاهية — لو فشلت نعرض الرقم
+    }
     final usage = await StorageService.instance.compute();
     if (!mounted) return;
     setState(() {
@@ -142,6 +148,28 @@ class _StorageScreenState extends State<StorageScreen> {
                       ? null
                       : () => _confirmClear('التفسير', StorageService.instance.clearTafsir),
                 ),
+                if (usage.hifzEntries.isNotEmpty) ...[
+                  _row(
+                    isDark,
+                    title: 'تلاوات الحفظ أوفلاين',
+                    subtitle:
+                        '${usage.hifzEntries.length} سورة — ${StorageService.formatBytes(usage.hifzBytes)}',
+                    onDelete: () => _confirmClear(
+                        'كل تلاوات الحفظ', StorageService.instance.clearAllHifz),
+                  ),
+                  for (final entry in usage.hifzEntries)
+                    _row(
+                      isDark,
+                      title: _surahLabel(entry.surah),
+                      subtitle:
+                          '${entry.reciter.replaceAll('_', ' ')} — ${StorageService.formatBytes(entry.bytes)}',
+                      onDelete: () => _confirmClear(
+                        _surahLabel(entry.surah),
+                        () => StorageService.instance
+                            .clearHifzSurah(entry.reciter, entry.surah),
+                      ),
+                    ),
+                ],
                 _row(
                   isDark,
                   title: 'التلاوات المحمّلة',
@@ -172,6 +200,14 @@ class _StorageScreenState extends State<StorageScreen> {
               ],
             ),
     );
+  }
+
+  String _surahLabel(int number) {
+    final repo = QuranRepository.instance;
+    if (repo.isLoaded && number >= 1 && number <= repo.surahs.length) {
+      return 'سورة ${repo.surah(number).name}';
+    }
+    return 'سورة رقم $number';
   }
 
   Widget _row(

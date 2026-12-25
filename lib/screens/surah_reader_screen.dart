@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/design.dart';
 import '../data/quran_repository.dart';
+import '../data/translation_repository.dart';
 import '../data/tafsir_service.dart';
 import '../services/settings.dart';
 import 'surah_player_screen.dart';
@@ -22,6 +23,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
   final ScrollController _scroll = ScrollController();
   late int _currentAyah = widget.initialAyah;
   bool _night = false;
+  bool _showTranslation = false;
   Set<String> _bookmarks = const {};
   Timer? _saveDebounce;
 
@@ -150,6 +152,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final textStyle = QuranTextStyle.of(context, size: 26, night: _night);
+    final translation = TranslationRepository.instance;
     return Scaffold(
       backgroundColor: _night ? const Color(0xFF0F1513) : null,
       appBar: AppBar(
@@ -164,6 +167,17 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
             tooltip: 'تشغيل السورة',
             onPressed: _playSurah,
             icon: const Icon(Icons.headphones),
+          ),
+          IconButton(
+            tooltip: _showTranslation ? 'إخفاء الترجمة' : 'ترجمة المعاني (إنجليزية)',
+            onPressed: () async {
+              if (!_showTranslation) {
+                await TranslationRepository.instance.load();
+              }
+              if (mounted) setState(() => _showTranslation = !_showTranslation);
+            },
+            icon: Icon(_showTranslation ? Icons.translate : Icons.translate_outlined,
+                color: _showTranslation ? theme.colorScheme.secondary : null),
           ),
           IconButton(
             tooltip: 'تحميل تفسير السورة',
@@ -188,6 +202,21 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                     color: _night ? const Color(0xFFC9A227) : theme.colorScheme.primary,
                   ),
                 ),
+                if (_showTranslation) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.secondary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      'ترجمة المعاني بالإنجليزية — ${TranslationRepository.translator} (${TranslationRepository.year}). الترجمة ليست القرآن.',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontFamily: AppText.ui, fontSize: 10.5),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Divider(color: theme.dividerColor.withValues(alpha: 0.3)),
               ],
@@ -211,6 +240,22 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(text, textAlign: TextAlign.justify, style: textStyle),
+                  if (_showTranslation) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      translation.ayah(widget.surahNumber, ayahNumber) ?? '',
+                      textAlign: TextAlign.left,
+                      textDirection: TextDirection.ltr,
+                      style: TextStyle(
+                        fontFamily: AppText.ui,
+                        fontSize: 12.5,
+                        height: 1.6,
+                        color: _night
+                            ? const Color(0xFF9FB3AA)
+                            : theme.textTheme.bodySmall?.color,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   Align(
                     alignment: Alignment.centerLeft,
