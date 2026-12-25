@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/design.dart';
+import '../widgets/choice_dropdown.dart';
 import '../data/notification_plan.dart';
 import '../data/prayer_times.dart';
 import '../services/notification_service.dart';
@@ -390,25 +391,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     required int selected,
     required ValueChanged<int> onPick,
   }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label,
-            style: const TextStyle(fontFamily: AppText.ui, fontSize: 13)),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 6,
-          children: [
-            for (final value in values)
-              ChoiceChip(
-                label: Text(value == 0 ? 'مغلق' : '$value د',
-                    style: const TextStyle(fontFamily: AppText.ui, fontSize: 12)),
-                selected: selected == value,
-                onSelected: (_) => onPick(value),
-              ),
-          ],
-        ),
-      ],
+    return ChoiceDropdown<int>(
+      label: label,
+      value: selected,
+      items: values,
+      valueLabel: (value) => value == 0 ? 'مغلق' : '$value د',
+      onChanged: onPick,
     );
   }
 

@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../core/design.dart';
 import '../data/adhkar_repository.dart';
-import '../widgets/choice_pill.dart';
+import '../widgets/choice_dropdown.dart';
 import '../services/settings.dart';
 import '../services/tasbih_bridge.dart';
 
@@ -207,36 +207,28 @@ class _TasbihPanelState extends State<TasbihPanel> with WidgetsBindingObserver {
           ),
         ),
         const SizedBox(height: 18),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          alignment: WrapAlignment.center,
+        Row(
           children: [
-            for (final phrase in AdhkarRepository.tasbihPhrases)
-              ChoicePill(
-                label: phrase,
-                selected: _phrase == phrase,
-                minWidth: 90,
-                onTap: () => unawaited(_setPhrase(phrase)),
+            Expanded(
+              child: ChoiceDropdown<String>(
+                label: 'الذكر',
+                value: _phrase,
+                items: AdhkarRepository.tasbihPhrases,
+                onChanged: (phrase) => unawaited(_setPhrase(phrase)),
               ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: ChoiceDropdown<int>(
+                label: 'الهدف',
+                value: _goal,
+                items: _goals,
+                onChanged: (goal) => unawaited(_setGoal(goal)),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 18),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text('الهدف: ', style: TextStyle(fontFamily: AppText.ui)),
-            for (final goal in _goals)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: ChoicePill(
-                  label: '$goal',
-                  selected: _goal == goal,
-                  onTap: () => unawaited(_setGoal(goal)),
-                ),
-              ),
-          ],
-        ),
         const SizedBox(height: 14),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,

@@ -5,7 +5,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
 import '../core/design.dart';
-import '../widgets/choice_pill.dart';
+import '../widgets/choice_dropdown.dart';
 import '../data/ayah_audio.dart';
 import '../main.dart' show backgroundAudioReady;
 import '../data/quran_repository.dart';
@@ -161,15 +161,40 @@ class _HifzScreenState extends State<HifzScreen> {
     await _player.setSpeed(_settings.hifzSpeed);
   }
 
+  /// بيتقفل لما المستخدم يوقف التشغيل، عشان الانتظار يخلص فورًا.
+  Completer<void>? _cancelSignal;
+
   @override
   void dispose() {
     _cancelled = true;
+    if (_cancelSignal?.isCompleted == false) _cancelSignal!.complete();
     _player.dispose();
     super.dispose();
   }
 
+  /// يستنى الملف يخلص فعلًا.
+  ///
+  /// `play()` بيرجع أول ما الصوت يبدأ، مش لما يخلص، فالاعتماد عليه كان بيقطع
+  /// الآية في نصها وينتقل للي بعدها — وده اللي كان بيعلّم نهاية غلط.
+  Future<void> _waitForPlaybackEnd() async {
+    final completer = Completer<void>();
+    StreamSubscription<ProcessingState>? sub;
+    void finish() {
+      if (!completer.isCompleted) completer.complete();
+      sub?.cancel();
+    }
+
+    sub = _player.processingStateStream.listen((state) {
+      if (state == ProcessingState.completed) finish();
+    });
+    final cancel = _cancelSignal;
+    if (cancel != null) unawaited(cancel.future.then((_) => finish()));
+    await completer.future;
+  }
+
   Future<void> _stop() async {
     _cancelled = true;
+    if (_cancelSignal?.isCompleted == false) _cancelSignal!.complete();
     await _player.stop();
     if (!mounted) return;
     setState(() {
@@ -189,6 +214,7 @@ class _HifzScreenState extends State<HifzScreen> {
     });
     final repeat = _settings.hifzRepeat;
     final pause = Duration(seconds: _settings.hifzPauseSeconds);
+    _cancelSignal = Completer<void>();
     for (var ayah = _from; ayah <= _to; ayah++) {
       if (_cancelled) break;
       if (mounted) setState(() => _currentAyah = ayah);
@@ -208,6 +234,8 @@ class _HifzScreenState extends State<HifzScreen> {
           }
           return;
         }
+        // الوقفة بتبدأ بعد ما الملف يخلص، مش بعد ما يبدأ.
+        await _waitForPlaybackEnd();
         if (_cancelled) break;
         if (round < repeat - 1 && pause.inMilliseconds > 0) {
           await Future<void>.delayed(pause);
@@ -218,6 +246,7 @@ class _HifzScreenState extends State<HifzScreen> {
         await Future<void>.delayed(pause);
       }
     }
+    _cancelSignal = null;
     if (!mounted) return;
     setState(() {
       _playing = false;
@@ -235,12 +264,15 @@ class _HifzScreenState extends State<HifzScreen> {
       _playing = true;
       _cancelled = false;
     });
+    _cancelSignal = Completer<void>();
     try {
       await _setSource(ayah);
       await _player.play();
+      await _waitForPlaybackEnd();
     } catch (_) {
       if (mounted) setState(() => _error = 'تعذّر تحميل التلاوة.');
     }
+    _cancelSignal = null;
     if (!mounted) return;
     setState(() {
       _playing = false;
@@ -395,52 +427,44 @@ class _HifzScreenState extends State<HifzScreen> {
                             ],
                           ),
                           const SizedBox(height: 12),
-                          _label('التكرار لكل آية'),
-                          Wrap(
-                            spacing: 6,
+                          Row(
                             children: [
-                              for (final value in const [1, 2, 3, 5, 7, 10])
-                                ChoicePill(
-                                  label: '$value',
-                                  selected: _settings.hifzRepeat == value,
-                                  onTap: () async {
+                              Expanded(
+                                child: ChoiceDropdown<int>(
+                                  label: 'التكرار',
+                                  value: _settings.hifzRepeat,
+                                  items: const [1, 2, 3, 5, 7, 10],
+                                  onChanged: (value) async {
                                     await _settings.setHifzRepeat(value);
                                     setState(() {});
                                   },
                                 ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          _label('الوقفة بين التكرار (ثانية)'),
-                          Wrap(
-                            spacing: 6,
-                            children: [
-                              for (final value in const [0, 1, 2, 3, 5])
-                                ChoicePill(
-                                  label: '$value',
-                                  selected: _settings.hifzPauseSeconds == value,
-                                  onTap: () async {
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: ChoiceDropdown<int>(
+                                  label: 'الوقفة (ثانية)',
+                                  value: _settings.hifzPauseSeconds,
+                                  items: const [0, 1, 2, 3, 5],
+                                  onChanged: (value) async {
                                     await _settings.setHifzPauseSeconds(value);
                                     setState(() {});
                                   },
                                 ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          _label('السرعة'),
-                          Wrap(
-                            spacing: 6,
-                            children: [
-                              for (final value in const [0.75, 1.0, 1.25])
-                                ChoicePill(
-                                  label: '${value}x',
-                                  selected:
-                                      (_settings.hifzSpeed - value).abs() < 0.01,
-                                  onTap: () async {
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: ChoiceDropdown<double>(
+                                  label: 'السرعة',
+                                  value: _settings.hifzSpeed,
+                                  items: const [0.75, 1.0, 1.25],
+                                  valueLabel: (value) => '${value}x',
+                                  onChanged: (value) async {
                                     await _settings.setHifzSpeed(value);
                                     setState(() {});
                                   },
                                 ),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 6),
