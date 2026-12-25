@@ -65,8 +65,8 @@ void main() {
 
   group('الإذاعات', () {
     test('11 إذاعة بمعرّفات فريدة وروابط سليمة', () {
-      expect(kRadioStations.length, 9);
-      expect(kRadioStations.map((s) => s.id).toSet().length, 9);
+      expect(kRadioStations.length, 8);
+      expect(kRadioStations.map((s) => s.id).toSet().length, 8);
       // مفيش محطة من مصدر شيعي أو من مشغّل مش معروف
       for (final station in kRadioStations) {
         expect(station.url.contains('ktvlive'), isFalse, reason: station.name);

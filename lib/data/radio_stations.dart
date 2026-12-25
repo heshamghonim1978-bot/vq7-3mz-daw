@@ -20,7 +20,8 @@ class RadioStation {
 
 /// اتشالت محطتان مش قادرين نثبت انتماءهم: Quran Radio 93.3 لبنان (مشغّل
 /// غير معلن)، وإذاعة المنير ليبيا (موقعها بيقول إنها بتبث من طرابلس وبنغازي
-/// وبس، بلا جهة معلنة). القاعدة: اللي منقدرش نثبت انتماءه بيتشال.
+/// وبس، بلا جهة معلنة)، وإذاعة سلطنة عمان (الدولة مذهبها الرسمي إباضي، مش
+/// سني ولا شيعي، والقرار إنها تتشال). القاعدة: اللي منقدرش نثبت انتماءه بيتشال.
 const List<RadioStation> kRadioStations = [
   RadioStation(
     id: 1,
@@ -76,14 +77,6 @@ const List<RadioStation> kRadioStations = [
     country: 'الجزائر',
     url: 'https://webradio1.tda.dz:8001/Coran_64K.mp3',
     broadcaster: 'الإذاعة الجزائرية',
-  ),
-  RadioStation(
-    id: 9,
-    name: 'برنامج القرآن الكريم',
-    country: 'عُمان',
-    url: 'https://partwota.cdn.mgmlcdn.com/quranrdoorg/quranrdo.stream_aac/chunklist.m3u8',
-    broadcaster: 'إذاعة سلطنة عمان',
-    isHls: true,
   ),
   RadioStation(
     id: 12,
