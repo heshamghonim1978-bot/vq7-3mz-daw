@@ -28,9 +28,12 @@ const List<QuranChannel> kQuranChannels = [
     id: 1,
     name: 'قناة قطر للقرآن الكريم',
     country: 'قطر',
-    url: 'https://qatartv.akamaized.net/hls/live/20000612/qtvquran/master.m3u8',
-    broadcaster: 'تلفزيون قطر',
-    note: 'بث رسمي عبر شبكة أكاماي',
+    // مش قائمة master: الـmaster بيعلن ست نسخ، أربع منها على مسار
+    // 20000612-b بترجع 404، فمشغل أندرويد ممكن يختار نسخة ميتة ويفضل واقف.
+    // الرابط ده قائمة وسائط مباشرة متحقق منها (200 + مقاطع 10 ثواني).
+    url: 'https://qatartv.akamaized.net/hls/live/20000612/qtvquran/master480p.m3u8',
+    broadcaster: 'المؤسسة القطرية للإعلام (تلفزيون قطر)',
+    note: 'بث رسمي عبر شبكة أكاماي — قائمة 480p مباشرة',
   ),
   QuranChannel(
     id: 3,
