@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../core/design.dart';
 import '../data/quran_repository.dart';
+import '../data/tajweed_repository.dart';
+import '../data/tajweed_text.dart';
 import '../data/translation_repository.dart';
 import '../data/tafsir_service.dart';
 import '../services/settings.dart';
@@ -24,6 +26,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
   late int _currentAyah = widget.initialAyah;
   bool _night = false;
   bool _showTranslation = false;
+  bool _showTajweed = false;
   Set<String> _bookmarks = const {};
   Timer? _saveDebounce;
 
@@ -180,6 +183,17 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                 color: _showTranslation ? theme.colorScheme.secondary : null),
           ),
           IconButton(
+            tooltip: _showTajweed ? 'إخفاء التجويد' : 'التجويد الملوَّن',
+            onPressed: () async {
+              if (!_showTajweed) {
+                await TajweedRepository.instance.load();
+              }
+              if (mounted) setState(() => _showTajweed = !_showTajweed);
+            },
+            icon: Icon(_showTajweed ? Icons.palette : Icons.palette_outlined,
+                color: _showTajweed ? theme.colorScheme.secondary : null),
+          ),
+          IconButton(
             tooltip: 'تحميل تفسير السورة',
             onPressed: () => _showTafsirDownload(),
             icon: const Icon(Icons.download_outlined),
@@ -239,7 +253,21 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(text, textAlign: TextAlign.justify, style: textStyle),
+                  if (_showTajweed && TajweedRepository.instance.markup(widget.surahNumber, ayahNumber) != null)
+                    RichText(
+                      textAlign: TextAlign.justify,
+                      textDirection: TextDirection.rtl,
+                      text: TextSpan(
+                        children: TajweedText.spans(
+                          TajweedRepository.instance.markup(widget.surahNumber, ayahNumber)!,
+                          fontSize: textStyle.fontSize ?? 20,
+                          baseColor: textStyle.color,
+                          height: textStyle.height ?? 1.9,
+                        ),
+                      ),
+                    )
+                  else
+                    Text(text, textAlign: TextAlign.justify, style: textStyle),
                   if (_showTranslation) ...[
                     const SizedBox(height: 6),
                     Text(
