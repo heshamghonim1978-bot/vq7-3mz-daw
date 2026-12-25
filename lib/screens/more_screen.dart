@@ -6,6 +6,7 @@ import '../widgets/settings_sheet.dart';
 import 'calendar_screen.dart';
 import 'channels_screen.dart';
 import 'hadith_screen.dart';
+import 'hifz_screen.dart';
 import 'mosques_screen.dart';
 import 'prayer_screen.dart';
 
@@ -19,6 +20,11 @@ class MoreScreen extends StatelessWidget {
       _MoreItem('المواقيت والقبلة', AppIcons.mosque, available: true, onTap: () {
         Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => const PrayerScreen()),
+        );
+      }),
+      _MoreItem('الحفظ والمراجعة', AppIcons.quran, available: true, onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const HifzScreen()),
         );
       }),
       _MoreItem('الحديث الشريف', AppIcons.hadith, available: true, onTap: () {

@@ -50,6 +50,12 @@ class Settings {
   static const _kAdhkarFavorites = 'adhkar_favorites';
   static const _kAutoScroll = 'adhkar_auto_scroll';
   static const _kNotificationsAsked = 'notifications_asked';
+  static const _kHifzMemorized = 'hifz_memorized';
+  static const _kHifzRepeat = 'hifz_repeat';
+  static const _kHifzPause = 'hifz_pause_seconds';
+  static const _kHifzSpeed = 'hifz_speed';
+  static const _kHifzHide = 'hifz_hide_text';
+  static const _kHifzReciter = 'hifz_reciter';
 
   int? _getInt(String key) => _prefs?.getInt(key) ?? (_memory[key] as int?);
   String? _getString(String key) =>
@@ -296,6 +302,72 @@ class Settings {
     await _setStringList(_kAdhkarFavorites, set.toList(growable: false));
     return added;
   }
+
+  // ---------- الحفظ والمراجعة ----------
+
+  Map<String, List<int>> get _hifzMap {
+    final raw = _getString(_kHifzMemorized);
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return {};
+      final out = <String, List<int>>{};
+      decoded.forEach((key, value) {
+        if (value is List) {
+          out['$key'] = value.whereType<num>().map((e) => e.toInt()).toList();
+        }
+      });
+      return out;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Set<int> hifzMemorized(int surah) =>
+      (_hifzMap['$surah'] ?? const <int>[]).toSet();
+
+  int hifzCount(int surah) => hifzMemorized(surah).length;
+
+  Future<bool> toggleHifzMemorized(int surah, int ayah) async {
+    final map = _hifzMap;
+    final list = {...(map['$surah'] ?? const <int>[])};
+    final added = !list.remove(ayah);
+    if (added) list.add(ayah);
+    final sorted = list.toList()..sort();
+    if (sorted.isEmpty) {
+      map.remove('$surah');
+    } else {
+      map['$surah'] = sorted;
+    }
+    await _setString(_kHifzMemorized, jsonEncode(map));
+    return added;
+  }
+
+  int get hifzRepeat => _getInt(_kHifzRepeat) ?? 3;
+
+  Future<void> setHifzRepeat(int value) => _setInt(_kHifzRepeat, value.clamp(1, 20));
+
+  int get hifzPauseSeconds => _getInt(_kHifzPause) ?? 2;
+
+  Future<void> setHifzPauseSeconds(int value) =>
+      _setInt(_kHifzPause, value.clamp(0, 20));
+
+  double get hifzSpeed {
+    final raw = _getInt(_kHifzSpeed);
+    if (raw == null) return 1.0;
+    return raw / 100.0;
+  }
+
+  Future<void> setHifzSpeed(double value) =>
+      _setInt(_kHifzSpeed, (value * 100).round());
+
+  bool get hifzHideText => _getInt(_kHifzHide) == 1;
+
+  Future<void> setHifzHideText(bool value) => _setInt(_kHifzHide, value ? 1 : 0);
+
+  String get hifzReciter => _getString(_kHifzReciter) ?? 'عبد الباسط عبد الصمد (مرتل)';
+
+  Future<void> setHifzReciter(String value) => _setString(_kHifzReciter, value);
 
   bool get autoScrollEnabled => _getInt(_kAutoScroll) == 1;
 
