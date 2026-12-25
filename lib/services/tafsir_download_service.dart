@@ -40,8 +40,11 @@ class TafsirDownloadService {
   static const String sourceName =
       'المكتبة الوقفية العالمية للقرآن (QUL — qul.tarteel.ai)';
 
-  static const String _base =
-      'https://raw.githubusercontent.com/spa5k/tafsir_api/main/tafsir';
+  /// نفس الملفات على شبكة توصيل أسرع، والاحتياطي هو المستودع مباشرة.
+  static const List<String> _bases = [
+    'https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir',
+    'https://raw.githubusercontent.com/spa5k/tafsir_api/main/tafsir',
+  ];
 
   static const List<DownloadableTafsir> available = [
     DownloadableTafsir(
@@ -123,13 +126,26 @@ class TafsirDownloadService {
     for (var surah = 1; surah <= 114; surah++) {
       final file = File('${dir.path}/$surah.json');
       if (!await file.exists()) {
-        final response = await http
-            .get(Uri.parse('$_base/${item.slug}/$surah.json'))
-            .timeout(const Duration(seconds: 30));
-        if (response.statusCode != 200) {
-          throw Exception('تعذّر تحميل سورة $surah (${response.statusCode})');
+        String? body;
+        Object? lastError;
+        for (final base in _bases) {
+          try {
+            final response = await http
+                .get(Uri.parse('$base/${item.slug}/$surah.json'))
+                .timeout(const Duration(seconds: 30));
+            if (response.statusCode == 200 && response.body.isNotEmpty) {
+              body = response.body;
+              break;
+            }
+            lastError = 'HTTP ${response.statusCode}';
+          } catch (error) {
+            lastError = error;
+          }
         }
-        await file.writeAsString(response.body);
+        if (body == null) {
+          throw Exception('تعذّر تحميل سورة $surah: $lastError');
+        }
+        await file.writeAsString(body);
       }
       done++;
       onProgress?.call(done, 114);
