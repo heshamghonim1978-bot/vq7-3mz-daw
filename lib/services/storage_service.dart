@@ -4,6 +4,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../data/hadith_repository.dart';
 import 'hifz_download_service.dart';
+import 'library_download_service.dart';
 import '../data/reciters_repository.dart';
 import '../data/tafsir_service.dart';
 
@@ -12,6 +13,8 @@ class StorageUsage {
     required this.hadithPerBook,
     required this.tafsirBytes,
     required this.surahBytes,
+    this.libraryBytes = 0,
+    this.libraryCount = 0,
     this.hifzEntries = const [],
   });
 
@@ -19,12 +22,17 @@ class StorageUsage {
   final int tafsirBytes;
   final int surahBytes;
 
+  /// كتب المكتبة المحمّلة: الحجم الكلي وعدد الكتب.
+  final int libraryBytes;
+  final int libraryCount;
+
   /// تلاوات الحفظ المحمّلة: (القارئ، رقم السورة، البايتات)
   final List<({String reciter, int surah, int bytes})> hifzEntries;
 
   int get hadithBytes => hadithPerBook.values.fold(0, (a, b) => a + b);
   int get hifzBytes => hifzEntries.fold(0, (a, b) => a + b.bytes);
-  int get total => hadithBytes + tafsirBytes + surahBytes + hifzBytes;
+  int get total =>
+      hadithBytes + tafsirBytes + surahBytes + hifzBytes + libraryBytes;
 }
 
 /// حساب ومسح المساحة التي تستهلكها التحميلات على الجهاز.
@@ -60,6 +68,8 @@ class StorageService {
     }
     final tafsirBytes = await _dirSize(await _dir('tafsir'));
     final surahBytes = await _dirSize(await _dir('surahs'));
+    final libraryFiles = await LibraryDownloadService.instance.downloaded();
+    final libraryBytes = libraryFiles.values.fold(0, (a, b) => a + b);
     final hifz = <({String reciter, int surah, int bytes})>[];
     final downloads = await HifzDownloadService.instance.allDownloads();
     downloads.forEach((folder, surahs) {
@@ -72,6 +82,8 @@ class StorageService {
       hadithPerBook: perBook,
       tafsirBytes: tafsirBytes,
       surahBytes: surahBytes,
+      libraryBytes: libraryBytes,
+      libraryCount: libraryFiles.length,
       hifzEntries: hifz,
     );
   }
@@ -82,6 +94,11 @@ class StorageService {
 
   Future<void> clearTafsir() async {
     final dir = await _dir('tafsir');
+    await dir.delete(recursive: true);
+  }
+
+  Future<void> clearLibrary() async {
+    final dir = await _dir('library');
     await dir.delete(recursive: true);
   }
 
@@ -109,6 +126,7 @@ class StorageService {
       await clearHadith(book);
     }
     await clearTafsir();
+    await clearLibrary();
     await clearSurahs();
     await clearAllHifz();
   }

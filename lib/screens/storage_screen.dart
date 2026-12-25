@@ -140,6 +140,15 @@ class _StorageScreenState extends State<StorageScreen> {
                             );
                           }),
                 ),
+                if (usage.libraryCount > 0)
+                  _row(
+                    isDark,
+                    title: 'كتب المكتبة',
+                    subtitle:
+                        '${usage.libraryCount} كتابًا — ${StorageService.formatBytes(usage.libraryBytes)}',
+                    onDelete: () => _confirmClear(
+                        'كتب المكتبة', StorageService.instance.clearLibrary),
+                  ),
                 _row(
                   isDark,
                   title: 'التفسير المحفوظ',
