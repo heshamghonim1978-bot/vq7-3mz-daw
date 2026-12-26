@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/design.dart';
+import '../core/dates.dart';
 import '../data/hijri_calendar.dart';
 import '../data/prayer_times.dart';
 import '../widgets/app_icons.dart';
@@ -13,9 +14,8 @@ class CalendarScreen extends StatefulWidget {
 }
 
 class _CalendarScreenState extends State<CalendarScreen> {
-  static const _weekdays = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
+  static const _weekdays = arabicWeekdaysSaturdayFirst;
   /// أسماء مختصرة واضحة للشبكة (بدون «ال» عشان ماتتلخبطش).
-  static const _weekdaysShort = ['سبت', 'أحد', 'اثن', 'ثلا', 'أرب', 'خمي', 'جمع'];
   static const _gregorianMonths = [
     'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
     'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
@@ -50,7 +50,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final today = DateTime.now();
     final todayDate = DateTime(today.year, today.month, today.day);
-    final hijriToday = HijriCalendar.instance.hijriOf(todayDate);
 
     final upcoming = <({IslamicEvent event, DateTime? date})>[
       for (final event in kIslamicEvents)
@@ -108,15 +107,21 @@ class _CalendarScreenState extends State<CalendarScreen> {
             const SizedBox(height: 6),
             Row(
               children: [
-                for (final day in _weekdaysShort)
+                for (final day in _weekdays)
                   Expanded(
                     child: Center(
-                      child: Text(
-                        day,
-                        style: TextStyle(
-                          fontFamily: AppText.ui,
-                          fontSize: 10,
-                          color: isDark ? const Color(0xFF8FA39A) : AppPalette.inkSoft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          day,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontFamily: AppText.ui,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color:
+                                isDark ? const Color(0xFF8FA39A) : AppPalette.inkSoft,
+                          ),
                         ),
                       ),
                     ),
@@ -164,14 +169,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
 
   /// ترتيب الأسبوع عندنا يبدأ بالسبت: [6,7,1,2,3,4,5].
-  static int _weekdayIndex(DateTime date) {
-    const order = [6, 7, 1, 2, 3, 4, 5];
-    return order.indexOf(date.weekday);
-  }
+  static int _weekdayIndex(DateTime date) => saturdayFirstWeekdayIndex(date);
 
   /// التاريخ الميلادي بصيغة مقروءة: «الخميس 26 ديسمبر 2026».
   String _gregorianLabel(DateTime date) {
-    final weekday = _weekdays[date.weekday % 7];
+    // date.weekday: الاثنين=1 … السبت=6 والأحد=7، وقائمتنا تبدأ بالسبت،
+    // فنستخدم نفس ترتيب الأسبوع المستخدم في الشبكة بدل باقي القسمة.
+    final weekday = arabicWeekdayName(date);
     return '$weekday ${date.day} ${_gregorianMonths[date.month - 1]} ${date.year}';
   }
 
@@ -236,17 +240,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             : Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Text(
-                                    _weekdaysShort[_weekdayIndex(day)],
-                                    style: TextStyle(
-                                      fontFamily: AppText.ui,
-                                      fontSize: 8,
-                                      height: 1.1,
-                                      color: isDark
-                                          ? const Color(0xFF8FA39A)
-                                          : AppPalette.inkSoft,
-                                    ),
-                                  ),
                                   Text(
                                     '${HijriCalendar.instance.hijriOf(day).day}',
                                     style: TextStyle(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/dates.dart';
 import '../core/design.dart';
 import '../data/adhkar_repository.dart';
 import '../data/prayer_times.dart';
@@ -44,15 +45,6 @@ class _HomeScreenState extends State<HomeScreen> {
     'أكتوبر',
     'نوفمبر',
     'ديسمبر',
-  ];
-  static const _weekdays = [
-    'الاثنين',
-    'الثلاثاء',
-    'الأربعاء',
-    'الخميس',
-    'الجمعة',
-    'السبت',
-    'الأحد',
   ];
 
   final PrayerController _prayer = PrayerController.instance;
@@ -154,7 +146,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${hijri.label}  •  ${_weekdays[now.weekday - 1]} ${now.day} '
+                    '${hijri.label}  •  ${arabicWeekdayName(now)} ${now.day} '
                     '${_gregorianMonths[now.month - 1]} ${now.year}',
                     style: TextStyle(
                       fontFamily: AppText.ui,
