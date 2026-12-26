@@ -5,15 +5,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:noor_quran/core/design.dart';
 import 'package:noor_quran/screens/calendar_screen.dart';
 
 Future<void> _loadFonts() async {
   for (final path in [
     'assets/fonts/Tajawal-Regular.ttf',
+    'assets/fonts/Tajawal-Medium.ttf',
     'assets/fonts/Tajawal-Bold.ttf',
   ]) {
     final loader = FontLoader('Tajawal');
     loader.addFont(rootBundle.load(path));
+    await loader.load();
+  }
+  // أيقونات الواجهة (سهم الرجوع وأسهم الشهر) حتى تظهر في اللقطة.
+  for (final path in [
+    '/tmp/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+  ]) {
+    final file = File(path);
+    if (!file.existsSync()) continue;
+    final loader = FontLoader('MaterialIcons');
+    loader.addFont(Future.value(ByteData.view(file.readAsBytesSync().buffer)));
     await loader.load();
   }
 }
@@ -24,8 +36,9 @@ void main() {
 
   testWidgets('التقويم: الخلية فيها الهجري والميلادي واليوم', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
-    await tester.pumpWidget(const MaterialApp(
-      home: RepaintBoundary(child: CalendarScreen()),
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light(),
+      home: const RepaintBoundary(child: CalendarScreen()),
       debugShowCheckedModeBanner: false,
     ));
     await tester.pump();
