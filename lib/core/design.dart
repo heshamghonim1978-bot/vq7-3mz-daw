@@ -52,6 +52,9 @@ class AppTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: isDark ? AppPalette.greenDeep : AppPalette.paper,
       fontFamily: AppText.ui,
+      // تمييز واضح للعنصر المحدد بالريموت على التلفاز.
+      focusColor: AppPalette.gold.withValues(alpha: isDark ? 0.34 : 0.22),
+      highlightColor: AppPalette.gold.withValues(alpha: 0.18),
     );
 
     return base.copyWith(
@@ -210,4 +213,71 @@ class _PatternPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _PatternPainter oldDelegate) =>
       oldDelegate.color != color;
+}
+
+
+/// غلاف يجعل أي عنصر قابلًا للتركيز بالريموت ويرسم إطارًا ذهبيًا واضحًا حوله.
+/// يُستعمل للأزرار التي كانت تعتمد على اللمس وحده.
+class TvTap extends StatefulWidget {
+  const TvTap({
+    super.key,
+    required this.onTap,
+    required this.child,
+    this.circle = false,
+    this.radius = 16,
+    this.autofocus = false,
+    this.label,
+  });
+
+  final VoidCallback onTap;
+  final Widget child;
+  final bool circle;
+  final double radius;
+  final bool autofocus;
+  final String? label;
+
+  @override
+  State<TvTap> createState() => _TvTapState();
+}
+
+class _TvTapState extends State<TvTap> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return FocusableActionDetector(
+      autofocus: widget.autofocus,
+      onShowFocusHighlight: (value) {
+        if (value != _focused) setState(() => _focused = value);
+      },
+      actions: <Type, Action<Intent>>{
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) {
+            widget.onTap();
+            return null;
+          },
+        ),
+      },
+      child: Semantics(
+        button: true,
+        label: widget.label,
+        child: GestureDetector(
+          onTap: widget.onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            decoration: BoxDecoration(
+              shape: widget.circle ? BoxShape.circle : BoxShape.rectangle,
+              borderRadius:
+                  widget.circle ? null : BorderRadius.circular(widget.radius),
+              border: Border.all(
+                color: _focused ? AppPalette.gold : Colors.transparent,
+                width: 3,
+              ),
+            ),
+            child: widget.child,
+          ),
+        ),
+      ),
+    );
+  }
 }

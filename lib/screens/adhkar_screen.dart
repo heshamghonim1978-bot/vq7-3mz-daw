@@ -172,7 +172,8 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
   Widget _tabButton(String label, int index, bool isDark) {
     final selected = _tab == index;
     final color = isDark ? AppPalette.gold : AppPalette.green;
-    return GestureDetector(
+    return TvTap(
+      radius: 14,
       onTap: () => setState(() => _tab = index),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),

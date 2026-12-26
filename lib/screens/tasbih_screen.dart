@@ -144,8 +144,10 @@ class _TasbihPanelState extends State<TasbihPanel> with WidgetsBindingObserver {
           child: Semantics(
             button: true,
             label: 'عدّاد التسبيح، اضغط للتسبيح',
-            child: GestureDetector(
+            child: TvTap(
               key: const ValueKey('tasbih_tap'),
+              circle: true,
+              label: 'عدّاد التسبيح، اضغط للتسبيح',
               onTap: _increment,
               child: SizedBox(
                 width: 230,

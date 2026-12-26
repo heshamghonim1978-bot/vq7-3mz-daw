@@ -358,7 +358,8 @@ class _SurahPlayerScreenState extends State<SurahPlayerScreen> {
                       final busy = snapshot.data?.processingState ==
                               ProcessingState.loading ||
                           snapshot.data?.processingState == ProcessingState.buffering;
-                      return GestureDetector(
+                      return TvTap(
+                        circle: true,
                         onTap: _loading || _error != null ? _init : _player.toggle,
                         child: Container(
                           width: 82,

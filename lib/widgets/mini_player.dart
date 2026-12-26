@@ -167,7 +167,8 @@ class FullPlayerSheet extends StatelessWidget {
                       final busy = snapshot.data?.processingState ==
                               ProcessingState.loading ||
                           snapshot.data?.processingState == ProcessingState.buffering;
-                      return GestureDetector(
+                      return TvTap(
+                        circle: true,
                         onTap: player.toggle,
                         child: Container(
                           width: 68,
