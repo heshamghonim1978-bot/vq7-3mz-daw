@@ -26,7 +26,7 @@ void main() {
         final hadiths = await HadithRepository.instance.load(nawawi);
 
         expect(QuranRepository.instance.surahs.length, 114);
-        expect(AdhkarRepository.instance.categories.length, 137);
+        expect(AdhkarRepository.instance.categories.length, 139);
         expect(hadiths.length, 42);
 
         final times = PrayerTimes.compute(
