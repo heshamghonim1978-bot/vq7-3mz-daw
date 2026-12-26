@@ -461,6 +461,9 @@ class DhikrChapterScreen extends StatefulWidget {
 class _DhikrChapterScreenState extends State<DhikrChapterScreen> {
   final ScrollController _scroll = ScrollController();
   late List<int> _remaining;
+  bool _autoAdvance = true;
+  bool _finished = false;
+  final Map<int, GlobalKey> _cardKeys = {};
   bool _autoScroll = false;
   Timer? _timer;
   bool _favorite = false;
@@ -468,11 +471,64 @@ class _DhikrChapterScreenState extends State<DhikrChapterScreen> {
   @override
   void initState() {
     super.initState();
-    _remaining = widget.chapter.items.map((i) => i.repeat).toList();
+    // التقدّم محفوظ لكل باب، فالرجوع للباب بيلاقي اللي خلصه.
+    final saved = Settings.instance.adhkarProgress['${widget.chapter.id}'];
+    final defaults = widget.chapter.items.map((i) => i.repeat).toList();
+    _remaining = List<int>.generate(defaults.length, (index) {
+      if (saved != null && index < saved.length) {
+        final value = saved[index];
+        return value < 0 ? defaults[index] : value;
+      }
+      return defaults[index];
+    });
+    _autoAdvance = Settings.instance.adhkarAutoAdvance;
+    _finished = _remaining.isNotEmpty && _remaining.every((value) => value <= 0);
     _favorite =
         Settings.instance.adhkarFavorites.contains('chapter:${widget.chapter.id}');
     _autoScroll = Settings.instance.autoScrollEnabled;
     if (_autoScroll) _startAutoScroll();
+  }
+
+  /// ضغطة على العدّاد: تنقص واحدة، تتحفظ، وتنتقل للي بعده لو خلص.
+  void _countDhikr(int index) {
+    final item = widget.chapter.items[index];
+    final remaining = _remaining[index] - 1;
+    setState(() {
+      _remaining[index] = remaining;
+      _finished = _remaining.every((value) => value <= 0);
+    });
+    unawaited(Settings.instance.saveAdhkarProgress(
+        widget.chapter.id, List<int>.from(_remaining)));
+    if (remaining > 0 || !_autoAdvance) return;
+    _advanceFrom(index, item.repeat);
+  }
+
+  /// يرجّع ذكرًا واحدًا لعدّاده الكامل (زرار «أعد»).
+  void _resetDhikr(int index) {
+    final item = widget.chapter.items[index];
+    setState(() {
+      _remaining[index] = item.repeat;
+      _finished = false;
+    });
+    unawaited(Settings.instance.saveAdhkarProgress(
+        widget.chapter.id, List<int>.from(_remaining)));
+  }
+
+  /// يمرّر الشاشة للذكر اللي بعده. الباب بيقف عند آخر ذكر، مفيش لفّ.
+  void _advanceFrom(int index, int repeat) {
+    final last = widget.chapter.items.length - 1;
+    if (index >= last) {
+      setState(() => _finished = true);
+      return;
+    }
+    final key = _cardKeys[index];
+    final box = key?.currentContext?.findRenderObject() as RenderBox?;
+    if (box != null && _scroll.hasClients) {
+      final target = (_scroll.position.pixels + box.size.height + 12)
+          .clamp(0.0, _scroll.position.maxScrollExtent);
+      unawaited(_scroll.animateTo(target,
+          duration: const Duration(milliseconds: 350), curve: Curves.easeOut));
+    }
   }
 
   void _startAutoScroll() {
@@ -525,6 +581,18 @@ class _DhikrChapterScreenState extends State<DhikrChapterScreen> {
                 : Icons.play_circle_outline),
           ),
           IconButton(
+            tooltip: _autoAdvance
+                ? 'الانتقال التلقائي مفعّل'
+                : 'الانتقال التلقائي مقفول',
+            onPressed: () async {
+              setState(() => _autoAdvance = !_autoAdvance);
+              await Settings.instance.setAdhkarAutoAdvance(_autoAdvance);
+            },
+            icon: Icon(_autoAdvance
+                ? Icons.playlist_play
+                : Icons.playlist_add_check),
+          ),
+          IconButton(
             tooltip: 'مفضلة',
             onPressed: () async {
               final added = await Settings.instance
@@ -555,6 +623,7 @@ class _DhikrChapterScreenState extends State<DhikrChapterScreen> {
             final remaining = _remaining[index];
             final done = remaining <= 0;
             return Container(
+              key: _cardKeys.putIfAbsent(index, () => GlobalKey()),
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
@@ -598,18 +667,18 @@ class _DhikrChapterScreenState extends State<DhikrChapterScreen> {
                         ),
                       ),
                       const Spacer(),
-                      if (item.repeat > 1)
-                        FilledButton.tonal(
-                          onPressed: done
-                              ? () => setState(() => _remaining[index] = item.repeat)
-                              : () =>
-                                  setState(() => _remaining[index] = remaining - 1),
-                          child: Text(
-                            done ? 'أعد' : 'عدّ ($remaining)',
-                            style:
-                                const TextStyle(fontFamily: AppText.ui, fontSize: 12),
-                          ),
+                      FilledButton.tonal(
+                        onPressed: done
+                            ? () => _resetDhikr(index)
+                            : () => _countDhikr(index),
+                        child: Text(
+                          done
+                              ? 'أعد'
+                              : (item.repeat > 1 ? 'عدّ ($remaining)' : 'تم'),
+                          style:
+                              const TextStyle(fontFamily: AppText.ui, fontSize: 12),
                         ),
+                      ),
                       if (done)
                         const Padding(
                           padding: EdgeInsets.only(right: 8),

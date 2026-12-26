@@ -58,6 +58,32 @@ class Settings {
   static const _kHifzReciter = 'hifz_reciter';
   static const _kRiwaya = 'quran_riwaya';
 
+  /// الانتقال التلقائي للذكر اللي بعده لما العدّاد يخلص (مفعّل افتراضيًا).
+  bool get adhkarAutoAdvance => _getBool('adhkar_auto_advance') ?? true;
+
+  Future<void> setAdhkarAutoAdvance(bool value) async {
+    await _setBool('adhkar_auto_advance', value);
+  }
+
+  /// تقدّم كل باب: رقم الباب → المتبقي من كل ذكر.
+  Map<String, List<int>> get adhkarProgress {
+    final raw = _getString('adhkar_progress');
+    if (raw == null || raw.isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      return decoded.map((key, value) => MapEntry(
+          key, (value as List).map((e) => (e as num).toInt()).toList()));
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  Future<void> saveAdhkarProgress(int chapterId, List<int> remaining) async {
+    final all = Map<String, List<int>>.from(adhkarProgress);
+    all['$chapterId'] = remaining;
+    await _setString('adhkar_progress', jsonEncode(all));
+  }
+
   /// المدينة المختارة يدويًا (اسمها)، أو null لو بنستخدم موقع الجهاز.
   String? get manualCity => _getString('manual_city');
 
@@ -67,6 +93,13 @@ class Settings {
     } else {
       await _setString('manual_city', city);
     }
+  }
+
+  bool? _getBool(String key) => _prefs?.getBool(key) ?? (_memory[key] as bool?);
+
+  Future<void> _setBool(String key, bool value) async {
+    _memory[key] = value;
+    await _prefs?.setBool(key, value);
   }
 
   int? _getInt(String key) => _prefs?.getInt(key) ?? (_memory[key] as int?);
