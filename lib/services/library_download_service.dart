@@ -33,7 +33,8 @@ class LibraryDownloadService {
     return dir;
   }
 
-  Future<File> _file(String id) async => File('${(await _dir()).path}/$id.json.gz');
+  Future<File> _file(String id) async =>
+      File('${(await _dir()).path}/$id.v$dataVersion.json.gz');
 
   Future<bool> isDownloaded(String id) async => (await _file(id)).exists();
 
@@ -45,7 +46,15 @@ class LibraryDownloadService {
       if (entity is! File) continue;
       final name = entity.path.split('/').last;
       if (!name.endsWith('.json.gz')) continue;
-      out[name.substring(0, name.length - '.json.gz'.length)] = await entity.length();
+      if (!name.endsWith('.v$dataVersion.json.gz')) {
+        // ملف من نسخة قديمة من صيغة البيانات: يُحذف حتى لا يشغل مساحة بلا فائدة.
+        try {
+          await entity.delete();
+        } catch (_) {}
+        continue;
+      }
+      final stem = name.substring(0, name.length - '.json.gz'.length);
+      out[stem.split('.v').first] = await entity.length();
     }
     return out;
   }
