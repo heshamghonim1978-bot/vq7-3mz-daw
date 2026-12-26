@@ -23,6 +23,10 @@ class LibraryDownloadService {
     'https://cdn.jsdelivr.net/gh/heshamghonim1978-bot/vq7-3mz-daw@library-data/books',
   ];
 
+  /// نسخة صيغة ملفات الكتب. تتغيّر لما تُبنى الملفات من جديد، فيتنزّل الكتاب
+  /// المحدَّث بدل أن يبقى القديم على الجهاز.
+  static const int dataVersion = 2;
+
   final Map<String, List<BookSection>> _cache = {};
   final List<String> _cacheOrder = [];
 
