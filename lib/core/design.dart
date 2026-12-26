@@ -216,6 +216,12 @@ class _PatternPainter extends CustomPainter {
 }
 
 
+/// هل نعرض بواجهة التلفاز؟ شاشات التلفاز بلا لمس وأكبر من الجوال.
+bool isTvLayout(BuildContext context) {
+  final size = MediaQuery.sizeOf(context);
+  return size.shortestSide >= 500 && size.width >= 900;
+}
+
 /// غلاف يجعل أي عنصر قابلًا للتركيز بالريموت ويرسم إطارًا ذهبيًا واضحًا حوله.
 /// يُستعمل للأزرار التي كانت تعتمد على اللمس وحده.
 class TvTap extends StatefulWidget {

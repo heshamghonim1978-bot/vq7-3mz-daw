@@ -481,18 +481,21 @@ class _HomeScreenState extends State<HomeScreen> {
         onTap: () => SettingsSheet.show(context)
       ),
     ];
+    final tv = isTvLayout(context);
     return GridView.count(
-      crossAxisCount: 3,
+      crossAxisCount: tv ? 4 : 3,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 10,
       crossAxisSpacing: 10,
-      childAspectRatio: 0.95,
+      childAspectRatio: tv ? 1.15 : 0.95,
       children: [
-        for (final item in items)
+        for (var i = 0; i < items.length; i++)
           InkWell(
+            // على التلفاز يبدأ التركيز من أول قسم حتى يظهر للريموت مكانه.
+            autofocus: tv && i == 0,
             borderRadius: BorderRadius.circular(18),
-            onTap: item.onTap,
+            onTap: items[i].onTap,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
               decoration: BoxDecoration(
@@ -507,18 +510,18 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  AppIcon(item.icon,
-                      size: 26,
+                  AppIcon(items[i].icon,
+                      size: tv ? 34 : 26,
                       color: isDark ? AppPalette.gold : AppPalette.green),
                   const SizedBox(height: 8),
                   Text(
-                    item.label,
+                    items[i].label,
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontFamily: AppText.ui,
-                      fontSize: 11,
+                      fontSize: tv ? 15 : 11,
                       height: 1.3,
                       fontWeight: FontWeight.w600,
                       color: isDark ? AppPalette.paper : AppPalette.green,
