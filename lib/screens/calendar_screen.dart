@@ -15,10 +15,21 @@ class CalendarScreen extends StatefulWidget {
 
 class _CalendarScreenState extends State<CalendarScreen> {
   static const _weekdays = arabicWeekdaysSaturdayFirst;
+
   /// أسماء مختصرة واضحة للشبكة (بدون «ال» عشان ماتتلخبطش).
   static const _gregorianMonths = [
-    'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-    'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+    'يناير',
+    'فبراير',
+    'مارس',
+    'أبريل',
+    'مايو',
+    'يونيو',
+    'يوليو',
+    'أغسطس',
+    'سبتمبر',
+    'أكتوبر',
+    'نوفمبر',
+    'ديسمبر',
   ];
 
   late HijriMonth _month;
@@ -92,7 +103,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         style: TextStyle(
                           fontFamily: AppText.ui,
                           fontSize: 11,
-                          color: isDark ? const Color(0xFFB9C7C0) : AppPalette.inkSoft,
+                          color: isDark
+                              ? const Color(0xFFB9C7C0)
+                              : AppPalette.inkSoft,
                         ),
                       ),
                     ],
@@ -119,8 +132,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             fontFamily: AppText.ui,
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color:
-                                isDark ? const Color(0xFF8FA39A) : AppPalette.inkSoft,
+                            color: isDark
+                                ? const Color(0xFF8FA39A)
+                                : AppPalette.inkSoft,
                           ),
                         ),
                       ),
@@ -143,7 +157,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
             Row(
               children: [
                 AppIcon(AppIcons.calendar,
-                    size: 18, color: isDark ? AppPalette.gold : AppPalette.green),
+                    size: 18,
+                    color: isDark ? AppPalette.gold : AppPalette.green),
                 const SizedBox(width: 8),
                 Text(
                   'المناسبات القادمة',
@@ -166,7 +181,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
       ),
     );
   }
-
 
   /// ترتيب الأسبوع عندنا يبدأ بالسبت: [6,7,1,2,3,4,5].
   static int _weekdayIndex(DateTime date) => saturdayFirstWeekdayIndex(date);
@@ -237,34 +251,39 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         ),
                         child: day == null
                             ? const SizedBox.shrink()
-                            : Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    '${HijriCalendar.instance.hijriOf(day).day}',
-                                    style: TextStyle(
-                                      fontFamily: AppText.ui,
-                                      fontSize: 13,
-                                      height: 1.15,
-                                      fontWeight: _sameDay(day, today)
-                                          ? FontWeight.w700
-                                          : FontWeight.w500,
-                                      color:
-                                          isDark ? AppPalette.paper : AppPalette.ink,
+                            : FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      '${HijriCalendar.instance.hijriOf(day).day}',
+                                      style: TextStyle(
+                                        fontFamily: AppText.ui,
+                                        fontSize: 13,
+                                        height: 1.15,
+                                        fontWeight: _sameDay(day, today)
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                        color: isDark
+                                            ? AppPalette.paper
+                                            : AppPalette.ink,
+                                      ),
                                     ),
-                                  ),
-                                  Text(
-                                    '${day.day} ${_gregorianMonths[day.month - 1]}',
-                                    style: TextStyle(
-                                      fontFamily: AppText.ui,
-                                      fontSize: 7.5,
-                                      height: 1.1,
-                                      color: isDark
-                                          ? const Color(0xFF8FA39A)
-                                          : AppPalette.inkSoft,
+                                    Text(
+                                      '${day.day} ${_gregorianMonths[day.month - 1]}',
+                                      style: TextStyle(
+                                        fontFamily: AppText.ui,
+                                        fontSize: 7.5,
+                                        height: 1.1,
+                                        color: isDark
+                                            ? const Color(0xFF8FA39A)
+                                            : AppPalette.inkSoft,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                       ),
                     ),
@@ -279,7 +298,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
   bool _sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
-  Widget _eventTile(BuildContext context, bool isDark, IslamicEvent event, DateTime? date) {
+  Widget _eventTile(
+      BuildContext context, bool isDark, IslamicEvent event, DateTime? date) {
     final daysLeft = date == null
         ? null
         : DateTime(date.year, date.month, date.day)
@@ -287,7 +307,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     DateTime.now().month == date.month &&
                     DateTime.now().day == date.day
                 ? DateTime(date.year, date.month, date.day)
-                : DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day))
+                : DateTime(DateTime.now().year, DateTime.now().month,
+                    DateTime.now().day))
             .inDays;
     return Container(
       padding: const EdgeInsets.all(14),
@@ -344,7 +365,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   style: TextStyle(
                     fontFamily: AppText.ui,
                     fontSize: 11,
-                    color: isDark ? const Color(0xFFB9C7C0) : AppPalette.inkSoft,
+                    color:
+                        isDark ? const Color(0xFFB9C7C0) : AppPalette.inkSoft,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -354,7 +376,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     fontFamily: AppText.ui,
                     fontSize: 10,
                     height: 1.6,
-                    color: isDark ? const Color(0xFF8FA39A) : AppPalette.inkSoft,
+                    color:
+                        isDark ? const Color(0xFF8FA39A) : AppPalette.inkSoft,
                   ),
                 ),
               ],

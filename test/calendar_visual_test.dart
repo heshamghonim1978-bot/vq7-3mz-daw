@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:noor_quran/core/design.dart';
 import 'package:noor_quran/screens/calendar_screen.dart';
@@ -38,6 +39,14 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.light(),
+      // نفس لغة التطبيق واتجاهه حتى تكون اللقطة مطابقة للجهاز (RTL).
+      locale: const Locale('ar', 'EG'),
+      supportedLocales: const [Locale('ar', 'EG')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       home: const RepaintBoundary(child: CalendarScreen()),
       debugShowCheckedModeBanner: false,
     ));
