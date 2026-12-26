@@ -12,6 +12,7 @@ import '../data/translation_repository.dart';
 import '../data/tafsir_service.dart';
 import '../services/settings.dart';
 import 'surah_player_screen.dart';
+import '../core/nav.dart';
 
 class SurahReaderScreen extends StatefulWidget {
   const SurahReaderScreen({super.key, required this.surahNumber, this.initialAyah = 1});
@@ -128,9 +129,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
 
   Future<void> _playSurah() async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SurahPlayerScreen(surahNumber: widget.surahNumber),
-      ),
+      noorRoute<void>(SurahPlayerScreen(surahNumber: widget.surahNumber)),
     );
   }
 

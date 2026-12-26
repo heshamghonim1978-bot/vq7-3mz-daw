@@ -7,6 +7,7 @@ import '../data/adhkar_repository.dart';
 import '../data/quran_repository.dart';
 import '../data/tafsir_repository.dart';
 import '../services/tafsir_download_service.dart';
+import '../core/nav.dart';
 
 /// قسم التفسير: التفاسير بأسماء أصحابها. الجلالين مدمج، والأربعة الكبار
 /// بيتحمّلوا مرة واحدة بحجمهم الظاهر قبل التحميل، وكل واحد بيتشال لوحده.
@@ -71,7 +72,7 @@ class _TafsirScreenState extends State<TafsirScreen> {
 
   Future<void> _open(String id) async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => TafsirSurahListScreen(tafsirId: id)),
+      noorRoute<void>(TafsirSurahListScreen(tafsirId: id)),
     );
   }
 
@@ -281,10 +282,8 @@ class _TafsirSurahListScreenState extends State<TafsirSurahListScreen> {
                         style: theme.textTheme.bodySmall),
                     trailing: const Icon(Icons.chevron_left, size: 18),
                     onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => TafsirSurahScreen(
-                            tafsirId: widget.tafsirId, surah: number),
-                      ),
+                      noorRoute<void>(TafsirSurahScreen(
+                            tafsirId: widget.tafsirId, surah: number)),
                     ),
                   );
                 },
@@ -354,10 +353,8 @@ class _TafsirSurahScreenState extends State<TafsirSurahScreen> {
                   onTap: text == null
                       ? null
                       : () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => TafsirAyahScreen(
-                                  surah: widget.surah, ayah: ayah, text: text),
-                            ),
+                            noorRoute<void>(TafsirAyahScreen(
+                                  surah: widget.surah, ayah: ayah, text: text)),
                           ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,

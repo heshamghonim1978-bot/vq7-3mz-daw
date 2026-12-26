@@ -11,6 +11,7 @@ import '../services/player_service.dart';
 import '../services/settings.dart';
 import '../widgets/app_icons.dart';
 import 'reciters_screen.dart';
+import '../core/nav.dart';
 
 /// مشغل التلاوة: زر تشغيل كبير، التالي والسابق، شريط تقدم، واختيار القارئ
 /// وتحميل السورة للاستماع بدون إنترنت.
@@ -133,7 +134,7 @@ class _SurahPlayerScreenState extends State<SurahPlayerScreen> {
 
   Future<void> _pickReciter() async {
     final reciter = await Navigator.of(context).push<Reciter>(
-      MaterialPageRoute<Reciter>(builder: (_) => const RecitersScreen()),
+      noorRoute<Reciter>(const RecitersScreen()),
     );
     if (reciter == null) return;
     final moshaf = reciter.moshafs.isEmpty ? null : reciter.moshafs.first;

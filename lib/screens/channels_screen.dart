@@ -4,6 +4,7 @@ import 'package:video_player/video_player.dart';
 import '../core/design.dart';
 import '../data/quran_channels.dart';
 import '../widgets/app_icons.dart';
+import '../core/nav.dart';
 
 class ChannelsScreen extends StatelessWidget {
   const ChannelsScreen({super.key});
@@ -41,9 +42,7 @@ class ChannelsScreen extends StatelessWidget {
               child: InkWell(
                 borderRadius: BorderRadius.circular(16),
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => ChannelPlayerScreen(channel: channel),
-                  ),
+                  noorRoute<void>(ChannelPlayerScreen(channel: channel)),
                 ),
                 child: Container(
                   padding: const EdgeInsets.all(14),

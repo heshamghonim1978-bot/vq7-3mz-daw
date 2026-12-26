@@ -8,6 +8,7 @@ import '../data/library_repository.dart';
 import '../widgets/app_icons.dart';
 import 'hadith_book_screen.dart';
 import 'library_screen.dart';
+import '../core/nav.dart';
 
 class HadithScreen extends StatefulWidget {
   const HadithScreen({super.key});
@@ -73,9 +74,7 @@ class _HadithScreenState extends State<HadithScreen> {
       if (!mounted) return;
       Navigator.of(context).pop();
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => HadithBookScreen(book: book, hadiths: hadiths),
-        ),
+        noorRoute<void>(HadithBookScreen(book: book, hadiths: hadiths)),
       );
     } catch (error) {
       if (!mounted) return;
@@ -189,7 +188,7 @@ class _HadithScreenState extends State<HadithScreen> {
       if (!mounted) return;
       Navigator.of(context).pop();
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => BookScreen(book: book)),
+        noorRoute<void>(BookScreen(book: book)),
       );
     } catch (error) {
       if (!mounted) return;

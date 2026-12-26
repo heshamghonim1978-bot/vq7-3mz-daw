@@ -69,8 +69,9 @@ class AdhkarRepository {
               id: (c['id'] as num).toInt(),
               title: c['title'] as String,
               section: c['section'] == 'dua' ? DhikrSection.dua : DhikrSection.athkar,
-              group: (c['group'] as String?) ??
-                  ((c['section'] == 'dua') ? 'أدعية نبوية' : 'أذكار متفرقة'),
+              // أبواب حصن المسلم تبقى بتسلسل الكتاب المطبوع بلا تقسيم مصطنع
+              // (أدعية نبوية / أذكار متفرقة) كان يقطع التسلسل.
+              group: (c['group'] as String?) ?? '',
               note: (c['note'] as String?) ?? '',
               items: (c['items'] as List).cast<Map<String, dynamic>>().map((i) {
                 return Dhikr(
@@ -109,20 +110,8 @@ class AdhkarRepository {
     } catch (_) {
       // لو الملف مش موجود، حصن المسلم لوحده يكفي.
     }
-    // أبواب الرقية اللي في حصن المسلم بتتجمع تحت قسم الرقية الشرعية.
-    const ruqyaIds = {48, 125, 128};
-    _chapters = _chapters
-        .map((c) => ruqyaIds.contains(c.id)
-            ? DhikrChapter(
-                id: c.id,
-                title: c.title,
-                section: c.section,
-                items: c.items,
-                group: 'الرقية الشرعية',
-                note: c.note,
-              )
-            : c)
-        .toList(growable: false);
+    // أبواب الرقية (٤٨ و١٢٥ و١٢٨) تبقى في مواضعها من تسلسل الكتاب، ولا تُسحب
+    // إلى قسم مستقل حتى لا ينكسر ترتيب حصن المسلم.
     _loaded = true;
   }
 

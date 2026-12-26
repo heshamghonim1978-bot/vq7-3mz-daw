@@ -4,20 +4,49 @@ import 'package:noor_quran/data/adhkar_repository.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('أقسام الأدعية: القرآنية وأبواب الفضل والرقية', () async {
+  test('الأقسام: أبواب حصن المسلم متسلسلة بلا تقسيم مصطنع', () async {
     await AdhkarRepository.instance.load();
     final repo = AdhkarRepository.instance;
     final groups = repo.groups;
-    expect(groups, contains('الأدعية القرآنية'));
-    expect(groups, contains('أدعية نبوية'));
-    expect(groups, contains('أذكار متفرقة'));
-    expect(groups, contains('فضل الذكر'));
-    expect(groups, contains('فضل الاستغفار'));
-    expect(groups, contains('فضل القرآن'));
-    expect(groups, contains('فضل السور'));
-    expect(groups, contains('الرقية الشرعية'));
-    expect(groups, contains('أسماء الله الحسنى'));
-    expect(groups, contains('أدعية الأنبياء'));
+    // الأقسام التي كانت تقطع تسلسل الكتاب اختفت.
+    expect(groups, isNot(contains('أدعية نبوية')));
+    expect(groups, isNot(contains('أذكار متفرقة')));
+    expect(groups, isNot(contains('الرقية الشرعية')));
+    // الأبواب المضافة من مصادر أخرى تبقى بأسمائها بعد حصن المسلم.
+    expect(
+        groups,
+        containsAll([
+          'الأدعية القرآنية',
+          'فضل القرآن',
+          'فضل الذكر',
+          'فضل الاستغفار',
+          'فضل السور',
+          'أسماء الله الحسنى',
+          'أدعية الأنبياء',
+        ]));
+  });
+
+  test('ترتيب حصن المسلم وأرقام أبوابه على ترتيب المطبوع', () async {
+    await AdhkarRepository.instance.load();
+    final chapters = AdhkarRepository.instance.chapters;
+    expect(chapters.length, 139);
+    final hisn = chapters.take(132).toList();
+    // ترتيب المطبوع: الاستيقاظ أولًا، ثم لبس الثوب، والصلاة على النبي في مواضعها.
+    String n(String t) => AdhkarRepository.normalizeArabic(t);
+    expect(n(hisn[0].title), contains(n('الاستيقاظ من النوم')));
+    expect(n(hisn[1].title), contains(n('لبس الثوب')));
+    expect(n(hisn[26].title), contains(n('الصباح والمساء')));
+    expect(n(hisn[27].title), contains(n('أذكار النوم')));
+    // أبواب الرقية في مواضعها لا مسحوبة إلى قسم مستقل.
+    expect(n(hisn[47].title), contains(n('يعوذ به الأولاد')));
+    expect(hisn[47].group, isEmpty);
+    // الأرقام متصلة ١..١٣٢ بلا فجوة ولا تكرار.
+    for (var i = 0; i < hisn.length; i++) {
+      expect(hisn[i].id, i + 1, reason: 'رقم الباب ${i + 1}');
+    }
+    // الأبواب المضافة بعد الـ١٣٢، لا بينها.
+    expect(chapters[132].group, 'الأدعية القرآنية');
+    expect(chapters.sublist(0, 132).every((c) => c.group.isEmpty), isTrue);
   });
 
   test('الأدعية القرآنية: كل آية بسورتها ورقمها وقاعدة الاختيار مكتوبة', () async {

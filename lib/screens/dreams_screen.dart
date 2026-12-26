@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/design.dart';
 import '../data/dreams_repository.dart';
+import '../core/nav.dart';
 
 /// تفسير الأحلام من كتب معروفة باسمها ومؤلفها. مفيش أي محتوى مولَّد.
 class DreamsScreen extends StatefulWidget {
@@ -154,9 +155,7 @@ class _DreamsScreenState extends State<DreamsScreen> {
   }
 
   void _open(DreamBook book, DreamSection section) {
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => DreamSectionScreen(book: book, section: section),
-    ));
+    Navigator.of(context).push(noorRoute<void>(DreamSectionScreen(book: book, section: section)));
   }
 }
 

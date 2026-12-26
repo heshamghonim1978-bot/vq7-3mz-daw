@@ -7,6 +7,7 @@ import '../widgets/choice_dropdown.dart';
 import '../data/adhkar_repository.dart';
 import '../services/settings.dart';
 import 'tasbih_screen.dart';
+import '../core/nav.dart';
 
 /// قسم الأذكار والأدعية على شكل «حصن المسلم» كامل: تبويب أذكار/أدعية،
 /// بحث يتجاهل التشكيل، شبكة أبواب، عدّاد لكل ذكر، ومفضلة.
@@ -409,15 +410,11 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
   }
 
   void _openChapter(DhikrChapter chapter) {
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => DhikrChapterScreen(chapter: chapter),
-    ));
+    Navigator.of(context).push(noorRoute<void>(DhikrChapterScreen(chapter: chapter)));
   }
 
   void _openCustomAdhkar() {
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => const CustomAdhkarScreen(),
-    ));
+    Navigator.of(context).push(noorRoute<void>(const CustomAdhkarScreen()));
   }
 
   IconData _iconFor(String title) {

@@ -19,6 +19,7 @@ import 'hifz_screen.dart';
 import 'mosques_screen.dart';
 import 'prayer_screen.dart';
 import 'reciters_screen.dart';
+import '../core/nav.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.onSelectTab});
@@ -536,7 +537,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _push(Widget screen) {
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+    Navigator.of(context).push(noorRoute<void>(screen));
   }
 
   Widget _dhikrCard(BuildContext context, bool isDark) {

@@ -7,6 +7,7 @@ import '../data/library_catalog.dart';
 import '../data/library_repository.dart';
 import '../services/library_download_service.dart';
 import 'book_reader_screen.dart';
+import '../core/nav.dart';
 
 /// المكتبة: قسم مستقل جوّاه أبواب. كل كتاب بحجمه وطبعته، والتحميل بضغطة.
 class LibraryScreen extends StatefulWidget {
@@ -54,7 +55,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   Future<void> _openBundled() async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const _BundledBooksScreen()),
+      noorRoute<void>(const _BundledBooksScreen()),
     );
   }
 
@@ -129,10 +130,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                               trailing: const Icon(Icons.chevron_left),
                               onTap: () async {
                                 await Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => LibraryCategoryScreen(
-                                        category: category),
-                                  ),
+                                  noorRoute<void>(LibraryCategoryScreen(
+                                        category: category)),
                                 );
                                 await _load();
                               },
@@ -218,16 +217,14 @@ class _LibraryCategoryScreenState extends State<LibraryCategoryScreen> {
       return;
     }
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => BookReaderScreen(
+      noorRoute<void>(BookReaderScreen(
           book: ReaderBook(
             title: book.title,
             attribution: book.attribution,
             sections: sections,
             sourceNote: LibraryCatalog.sourceNote,
           ),
-        ),
-      ),
+        )),
     );
   }
 
@@ -390,7 +387,7 @@ class _BundledBooksScreen extends StatelessWidget {
                   ),
                   trailing: const Icon(Icons.chevron_left),
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(builder: (_) => BookScreen(book: book)),
+                    noorRoute<void>(BookScreen(book: book)),
                   ),
                 ),
               ),
@@ -489,10 +486,8 @@ class _BookScreenState extends State<BookScreen> {
                           ),
                           trailing: const Icon(Icons.chevron_left, size: 18),
                           onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => BookSectionScreen(
-                                  book: widget.book, section: section),
-                            ),
+                            noorRoute<void>(BookSectionScreen(
+                                  book: widget.book, section: section)),
                           ),
                         );
                       },

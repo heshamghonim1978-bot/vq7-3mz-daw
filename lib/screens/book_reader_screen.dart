@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/design.dart';
 import '../data/library_repository.dart' show BookSection;
+import '../core/nav.dart';
 
 /// كتاب جاهز للقراءة: مدمج أو محمّل من المكتبة.
 class ReaderBook {
@@ -121,10 +122,8 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
                           ),
                           trailing: const Icon(Icons.chevron_left, size: 18),
                           onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => ReaderSectionScreen(
-                                  book: widget.book, section: section),
-                            ),
+                            noorRoute<void>(ReaderSectionScreen(
+                                  book: widget.book, section: section)),
                           ),
                         );
                       },

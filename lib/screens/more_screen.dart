@@ -13,6 +13,7 @@ import 'hifz_screen.dart';
 import 'mosques_screen.dart';
 import 'sources_screen.dart';
 import 'prayer_screen.dart';
+import '../core/nav.dart';
 
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
@@ -23,52 +24,52 @@ class MoreScreen extends StatelessWidget {
     final items = <_MoreItem>[
       _MoreItem('المواقيت والقبلة', AppIcons.mosque, available: true, onTap: () {
         Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const PrayerScreen()),
+          noorRoute<void>(const PrayerScreen()),
         );
       }),
       _MoreItem('الحفظ والمراجعة', AppIcons.quran, available: true, onTap: () {
         Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const HifzScreen()),
+          noorRoute<void>(const HifzScreen()),
         );
       }),
       _MoreItem('الحديث الشريف', AppIcons.hadith, available: true, onTap: () {
         Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const HadithScreen()),
+          noorRoute<void>(const HadithScreen()),
         );
       }),
       _MoreItem('التقويم والمناسبات', AppIcons.calendar, available: true, onTap: () {
         Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const CalendarScreen()),
+          noorRoute<void>(const CalendarScreen()),
         );
       }),
       _MoreItem('المساجد المجاورة', AppIcons.mosque, available: true, onTap: () {
         Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const MosquesScreen()),
+          noorRoute<void>(const MosquesScreen()),
         );
       }),
       _MoreItem('قناة القرآن', AppIcons.tv, available: true, onTap: () {
         Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const ChannelsScreen()),
+          noorRoute<void>(const ChannelsScreen()),
         );
       }),
       _MoreItem('تفسير الأحلام', AppIcons.moonStar, available: true, onTap: () {
         Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const DreamsScreen()),
+          noorRoute<void>(const DreamsScreen()),
         );
       }),
       _MoreItem('التفسير', AppIcons.quran, available: true, onTap: () {
         Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const TafsirScreen()),
+          noorRoute<void>(const TafsirScreen()),
         );
       }),
       _MoreItem('المكتبة', AppIcons.hadith, available: true, onTap: () {
         Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const LibraryScreen()),
+          noorRoute<void>(const LibraryScreen()),
         );
       }),
       _MoreItem('المصادر والتراخيص', AppIcons.more, available: true, onTap: () {
         Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const SourcesScreen()),
+          noorRoute<void>(const SourcesScreen()),
         );
       }),
     ];

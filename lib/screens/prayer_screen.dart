@@ -11,6 +11,7 @@ import '../services/prayer_controller.dart';
 import 'notifications_screen.dart';
 import '../widgets/app_icons.dart';
 import '../widgets/countdown_ring.dart';
+import '../core/nav.dart';
 
 class PrayerScreen extends StatefulWidget {
   const PrayerScreen({super.key});
@@ -83,7 +84,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
           IconButton(
             tooltip: 'الأذان والتنبيهات',
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
+              noorRoute<void>(const NotificationsScreen()),
             ),
             icon: const Icon(Icons.notifications_none),
           ),

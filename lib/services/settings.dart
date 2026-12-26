@@ -65,8 +65,15 @@ class Settings {
     await _setBool('adhkar_auto_advance', value);
   }
 
+  /// نسخة ترقيم أبواب الأذكار. تغيّرت لما رُتّبت الأبواب على ترتيب «حصن
+  /// المسلم» المطبوع، فالتقدّم المحفوظ بالترقيم القديم يخصّ أبوابًا أخرى.
+  static const int adhkarOrderVersion = 2;
+  static const _kAdhkarOrderVersion = 'adhkar_order_version';
+
   /// تقدّم كل باب: رقم الباب → المتبقي من كل ذكر.
   Map<String, List<int>> get adhkarProgress {
+    final savedVersion = _prefs?.getInt(_kAdhkarOrderVersion) ?? 0;
+    if (savedVersion < adhkarOrderVersion) return const {};
     final raw = _getString('adhkar_progress');
     if (raw == null || raw.isEmpty) return const {};
     try {
@@ -79,6 +86,7 @@ class Settings {
   }
 
   Future<void> saveAdhkarProgress(int chapterId, List<int> remaining) async {
+    await _prefs?.setInt(_kAdhkarOrderVersion, adhkarOrderVersion);
     final all = Map<String, List<int>>.from(adhkarProgress);
     all['$chapterId'] = remaining;
     await _setString('adhkar_progress', jsonEncode(all));

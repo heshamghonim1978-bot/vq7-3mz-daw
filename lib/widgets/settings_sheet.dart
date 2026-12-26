@@ -5,6 +5,7 @@ import '../main.dart' show themeModeNotifier;
 import '../services/settings.dart';
 import '../screens/notifications_screen.dart';
 import '../screens/storage_screen.dart';
+import '../core/nav.dart';
 
 /// لوحة الإعدادات: الوضع الليلي/النهاري وحجم الخط.
 class SettingsSheet extends StatelessWidget {
@@ -99,7 +100,7 @@ class SettingsSheet extends StatelessWidget {
               onTap: () {
                 Navigator.pop(context);
                 Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
+                  noorRoute<void>(const NotificationsScreen()),
                 );
               },
             ),
@@ -114,7 +115,7 @@ class SettingsSheet extends StatelessWidget {
               onTap: () {
                 Navigator.pop(context);
                 Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const StorageScreen()),
+                  noorRoute<void>(const StorageScreen()),
                 );
               },
             ),

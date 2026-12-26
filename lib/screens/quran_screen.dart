@@ -5,6 +5,7 @@ import '../data/quran_audio.dart';
 import '../data/quran_repository.dart';
 import '../services/settings.dart';
 import 'surah_reader_screen.dart';
+import '../core/nav.dart';
 
 class QuranScreen extends StatefulWidget {
   const QuranScreen({super.key});
@@ -33,9 +34,7 @@ class _QuranScreenState extends State<QuranScreen> {
 
   void _openReader(int surah, int ayah) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SurahReaderScreen(surahNumber: surah, initialAyah: ayah),
-      ),
+      noorRoute<void>(SurahReaderScreen(surahNumber: surah, initialAyah: ayah)),
     );
   }
 
