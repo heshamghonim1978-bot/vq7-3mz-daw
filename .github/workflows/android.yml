@@ -3,6 +3,9 @@ name: build-apk
 on:
   push:
     branches: [main]
+    # تغييرات ملفات الوركفلو نفسها ما تعملش نسخة جديدة.
+    paths-ignore:
+      - '.github/**'
   workflow_dispatch:
 
 permissions:
