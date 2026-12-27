@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:geocoding/geocoding.dart' as geocoding;
 import 'package:geolocator/geolocator.dart';
 
 import '../data/aladhan_service.dart';
@@ -31,6 +32,12 @@ class PrayerController extends ChangeNotifier {
   bool usingFallback = true;
   bool loading = false;
   String? error;
+
+  /// سبب مشكلة الموقع، عشان الشاشة تفرّق بين خدمة مقفولة وإذن مرفوض.
+  LocationIssue locationIssue = LocationIssue.none;
+
+  /// نص المشكلة كما يظهر للمستخدم.
+  String? locationMessage;
 
   /// مصدر المواقيت الحالي: من AlAdhan أو حساب محلي.
   String timesSource = 'حساب محلي';
@@ -140,21 +147,19 @@ class PrayerController extends ChangeNotifier {
     }
 
     try {
-      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        throw const _LocationProblem('خدمة الموقع مقفولة في الجهاز');
-      }
       var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied && askPermission) {
+      // طلب الإذن بيحصل لما المستخدم يضغط «استخدم موقعي» بس، وبيتقدّم على
+      // فحص خدمة الموقع: لازم تظهر نافذة الإذن من النظام أول ضغطة حتى لو
+      // خدمة الموقع نفسها مقفولة، وبعدها نوجّهه لإعدادات الموقع.
+      if (askPermission && permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
       }
-      if (permission == LocationPermission.deniedForever) {
-        throw const _LocationProblem(
-            'الموقع ممنوع من إعدادات التطبيق — اختار مدينتك من القائمة');
-      }
-      if (permission == LocationPermission.denied) {
-        throw const _LocationProblem('لم يُسمح بالوصول إلى الموقع — اختار مدينتك');
-      }
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      final issue = decideLocationIssue(
+        serviceEnabled: serviceEnabled,
+        permission: permission,
+      );
+      if (issue != LocationIssue.none) throw _LocationProblem(issue);
       final position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.medium,
         timeLimit: const Duration(seconds: 25),
@@ -163,18 +168,26 @@ class PrayerController extends ChangeNotifier {
       longitude = position.longitude;
       usingFallback = false;
       needCityChoice = false;
-      final near = nearestCity(latitude, longitude);
-      locationLabel = near != null
-          ? 'موقعك الحالي — ${near.name}'
-          : 'موقعك الحالي (${latitude.toStringAsFixed(2)}, ${longitude.toStringAsFixed(2)})';
+      locationIssue = LocationIssue.none;
+      locationMessage = null;
+      error = null;
+      locationLabel = await _labelFor(latitude, longitude);
       _watchPosition();
-    } catch (e) {
-      error = e is _LocationProblem
-          ? e.message
-          : 'تعذّر تحديد موقعك — اختار مدينتك من القائمة';
+    } on _LocationProblem catch (problem) {
+      locationIssue = problem.issue;
+      locationMessage = locationIssueText(problem.issue);
+      error = locationMessage;
       needCityChoice = true;
       usingFallback = false;
-      // من غير اختيار صامت للقاهرة: بنسيب آخر موقع معروف أو بنستنى اختياره.
+      final near = nearestCity(latitude, longitude);
+      locationLabel = manualCityName ??
+          (near != null ? near.label : 'اختار مدينتك لتحديد المواقيت');
+    } catch (_) {
+      locationIssue = LocationIssue.lookupFailed;
+      locationMessage = locationIssueText(LocationIssue.lookupFailed);
+      error = locationMessage;
+      needCityChoice = true;
+      usingFallback = false;
       final near = nearestCity(latitude, longitude);
       locationLabel = manualCityName ??
           (near != null ? near.label : 'اختار مدينتك لتحديد المواقيت');
@@ -184,6 +197,49 @@ class PrayerController extends ChangeNotifier {
     notifyListeners();
     unawaited(rescheduleNotifications());
   }
+
+  /// اسم المدينة من الـgeocoding؛ ولو فشل نرجع لأقرب مدينة معروفة، ولو فشل
+  /// الاتنين نعرض الإحداثيات بدل ما الشاشة تفشل.
+  Future<String> _labelFor(double lat, double lon) async {
+    try {
+      final marks = await geocoding.Geocoding()
+          .placemarkFromCoordinates(lat, lon)
+          .timeout(const Duration(seconds: 8));
+      if (marks.isNotEmpty) {
+        final mark = marks.first;
+        final name = _firstNonEmpty([
+          mark.locality,
+          mark.subAdministrativeArea,
+          mark.administrativeArea,
+        ]);
+        if (name.isNotEmpty) {
+          final country = (mark.country ?? '').trim();
+          return country.isEmpty
+              ? 'موقعك الحالي — $name'
+              : 'موقعك الحالي — $name، $country';
+        }
+      }
+    } catch (_) {
+      // الـgeocoding محتاج شبكة؛ لو فشل بنكمل بالبدائل.
+    }
+    final near = nearestCity(lat, lon);
+    if (near != null) return 'موقعك الحالي — ${near.name}';
+    return 'موقعك الحالي (${lat.toStringAsFixed(2)}, ${lon.toStringAsFixed(2)})';
+  }
+
+  static String _firstNonEmpty(List<String?> values) {
+    for (final value in values) {
+      final text = (value ?? '').trim();
+      if (text.isNotEmpty) return text;
+    }
+    return '';
+  }
+
+  /// يفتح إعدادات الموقع في النظام.
+  Future<bool> openSystemLocationSettings() => Geolocator.openLocationSettings();
+
+  /// يفتح إعدادات التطبيق نفسه (لتفعيل الإذن المرفوض نهائيًا).
+  Future<bool> openAppSettings() => Geolocator.openAppSettings();
 
   /// يتابع تغيّر الموقع ويعيد الحساب لما يبعد ٥ كم.
   void _watchPosition() {
@@ -331,9 +387,61 @@ class PrayerController extends ChangeNotifier {
   }
 }
 
+/// حالة الموقع كما تُعرض للمستخدم.
+enum LocationIssue {
+  /// مفيش مشكلة.
+  none,
+
+  /// خدمة الموقع نفسها مقفولة في النظام.
+  serviceDisabled,
+
+  /// الإذن مرفوض لكن ممكن يُطلب تاني.
+  permissionDenied,
+
+  /// الإذن مرفوض نهائيًا («لا تسأل مرة أخرى»).
+  permissionDeniedForever,
+
+  /// الإذن موجود لكن تحديد الموقع نفسه فشل.
+  lookupFailed,
+}
+
+/// يحدد الحالة من ردود النظام — دالة نقية عشان تتاختبار بلا جهاز.
+LocationIssue decideLocationIssue({
+  required bool serviceEnabled,
+  required LocationPermission permission,
+}) {
+  if (!serviceEnabled) return LocationIssue.serviceDisabled;
+  switch (permission) {
+    case LocationPermission.deniedForever:
+      return LocationIssue.permissionDeniedForever;
+    case LocationPermission.denied:
+      return LocationIssue.permissionDenied;
+    case LocationPermission.whileInUse:
+    case LocationPermission.always:
+    case LocationPermission.unableToDetermine:
+      return LocationIssue.none;
+  }
+}
+
+/// نص الحالة كما يظهر للمستخدم، ومعه الزر المناسب لها.
+String locationIssueText(LocationIssue issue) {
+  switch (issue) {
+    case LocationIssue.none:
+      return '';
+    case LocationIssue.serviceDisabled:
+      return 'خدمة الموقع مقفولة في النظام — شغّلها من إعدادات الموقع، أو اختار مدينتك';
+    case LocationIssue.permissionDenied:
+      return 'التطبيق مش مسموح له بالموقع — اضغط «استخدم موقعي» ووافق على الإذن';
+    case LocationIssue.permissionDeniedForever:
+      return 'إذن الموقع مرفوض نهائيًا — افتح إعدادات التطبيق وفعّل إذن الموقع';
+    case LocationIssue.lookupFailed:
+      return 'تعذّر تحديد موقعك الآن — جرّب تاني أو اختار مدينتك';
+  }
+}
+
 class _LocationProblem implements Exception {
-  const _LocationProblem(this.message);
-  final String message;
+  const _LocationProblem(this.issue);
+  final LocationIssue issue;
   @override
-  String toString() => message;
+  String toString() => locationIssueText(issue);
 }

@@ -8,6 +8,7 @@ import '../core/design.dart';
 import '../widgets/city_picker.dart';
 import '../data/prayer_times.dart';
 import '../services/prayer_controller.dart';
+import '../widgets/location_issue_card.dart';
 import 'notifications_screen.dart';
 import '../widgets/app_icons.dart';
 import '../widgets/countdown_ring.dart';
@@ -56,6 +57,24 @@ class _PrayerScreenState extends State<PrayerScreen> {
   String _two(int value) => value.toString().padLeft(2, '0');
 
   /// يفتح قائمة المدن ويطبّق الاختيار (أو يرجع لموقع الجهاز).
+  /// الزر الأساسي في بطاقة الموقع حسب الحالة.
+  Future<void> _onLocationPrimary(LocationIssue issue) async {
+    switch (issue) {
+      case LocationIssue.serviceDisabled:
+        await _prayer.openSystemLocationSettings();
+        await _prayer.refresh(askPermission: true);
+      case LocationIssue.permissionDeniedForever:
+        await _prayer.openAppSettings();
+        await _prayer.refresh(askPermission: true);
+      case LocationIssue.permissionDenied:
+        await _prayer.useDeviceLocation();
+      case LocationIssue.lookupFailed:
+        await _prayer.refresh(askPermission: true);
+      case LocationIssue.none:
+        break;
+    }
+  }
+
   Future<void> _pickCity() async {
     final choice = await showCityPicker(context, current: _prayer.manualCityName);
     if (choice == null || !mounted) return;
@@ -175,53 +194,25 @@ class _PrayerScreenState extends State<PrayerScreen> {
             ),
             const SizedBox(height: 14),
             if (_prayer.loading) const LinearProgressIndicator(minHeight: 2),
-            if (_prayer.error != null)
-              Card(
-                color: isDark ? AppPalette.green : Colors.white,
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.location_off_outlined, size: 20),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              _prayer.error!,
-                              style: const TextStyle(
-                                  fontFamily: AppText.ui, fontSize: 12, height: 1.6),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: FilledButton.tonalIcon(
-                              onPressed: () async {
-                                await _prayer.useDeviceLocation();
-                              },
-                              icon: const Icon(Icons.my_location, size: 18),
-                              label: const Text('استخدم موقعي',
-                                  style: TextStyle(fontFamily: AppText.ui)),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: _pickCity,
-                              icon: const Icon(Icons.place_outlined, size: 18),
-                              label: const Text('اختار مدينتي',
-                                  style: TextStyle(fontFamily: AppText.ui)),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+            if (_prayer.locationIssue != LocationIssue.none)
+              LocationIssueCard(
+                issue: _prayer.locationIssue,
+                message: _prayer.locationMessage ?? '',
+                loading: _prayer.loading,
+                isDark: isDark,
+                onPrimary: () => _onLocationPrimary(_prayer.locationIssue),
+                onPickCity: _pickCity,
+              ),
+            if (_prayer.locationIssue == LocationIssue.none)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton.icon(
+                  onPressed: _prayer.loading
+                      ? null
+                      : () async => _prayer.refresh(askPermission: true),
+                  icon: const Icon(Icons.refresh, size: 18),
+                  label: const Text('تحديث الموقع والمواقيت',
+                      style: TextStyle(fontFamily: AppText.ui, fontSize: 12)),
                 ),
               ),
             const SizedBox(height: 6),

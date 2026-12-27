@@ -136,7 +136,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'السلام عليكم',
+                    'نور القرآن',
                     style: TextStyle(
                       fontFamily: AppText.ui,
                       fontSize: 22,

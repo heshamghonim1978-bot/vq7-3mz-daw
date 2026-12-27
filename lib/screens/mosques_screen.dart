@@ -5,6 +5,9 @@ import '../core/design.dart';
 import '../data/mosque_service.dart';
 import '../services/prayer_controller.dart';
 import '../widgets/app_icons.dart';
+import '../widgets/city_picker.dart';
+import '../widgets/location_issue_card.dart';
+import '../widgets/mosque_status_view.dart';
 
 class MosquesScreen extends StatefulWidget {
   const MosquesScreen({super.key});
@@ -16,7 +19,7 @@ class MosquesScreen extends StatefulWidget {
 class _MosquesScreenState extends State<MosquesScreen> {
   final PrayerController _prayer = PrayerController.instance;
   List<Mosque>? _mosques;
-  String? _error;
+  MosqueFailure? _failure;
   bool _loading = false;
   bool _fromCache = false;
   DateTime? _cachedAt;
@@ -30,7 +33,7 @@ class _MosquesScreenState extends State<MosquesScreen> {
   Future<void> _load() async {
     setState(() {
       _loading = true;
-      _error = null;
+      _failure = null;
     });
     try {
       await _prayer.ensureLoaded();
@@ -44,11 +47,56 @@ class _MosquesScreenState extends State<MosquesScreen> {
         _fromCache = result.fromCache;
         _cachedAt = result.cachedAt;
       });
-    } catch (error) {
+    } on MosqueException catch (error) {
+      // نص الاستثناء ما يوصلش للمستخدم — السبب التقني بيتسجل في اللوج بس.
+      debugPrint('mosques screen: ${error.cause ?? error.failure}');
       if (!mounted) return;
-      setState(() => _error = '$error');
+      setState(() => _failure = error.failure);
+    } catch (error) {
+      debugPrint('mosques screen: $error');
+      if (!mounted) return;
+      setState(() => _failure = MosqueFailure.serviceUnavailable);
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _onLocationPrimary(LocationIssue issue) async {
+    switch (issue) {
+      case LocationIssue.serviceDisabled:
+        await _prayer.openSystemLocationSettings();
+        await _prayer.refresh(askPermission: true);
+      case LocationIssue.permissionDeniedForever:
+        await _prayer.openAppSettings();
+        await _prayer.refresh(askPermission: true);
+      case LocationIssue.permissionDenied:
+        await _prayer.useDeviceLocation();
+      case LocationIssue.lookupFailed:
+        await _prayer.refresh(askPermission: true);
+      case LocationIssue.none:
+        return;
+    }
+    if (!mounted) return;
+    if (_prayer.locationIssue == LocationIssue.none) {
+      await _load();
+    } else {
+      setState(() {});
+    }
+  }
+
+  Future<void> _pickCity() async {
+    final choice = await showCityPicker(context, current: _prayer.manualCityName);
+    if (choice == null || !mounted) return;
+    if (choice.useDevice) {
+      await _prayer.useDeviceLocation();
+    } else if (choice.city != null) {
+      await _prayer.useCity(choice.city!);
+    }
+    if (!mounted) return;
+    if (_prayer.locationIssue == LocationIssue.none) {
+      await _load();
+    } else {
+      setState(() {});
     }
   }
 
@@ -82,24 +130,60 @@ class _MosquesScreenState extends State<MosquesScreen> {
             if (_loading) {
               return const Center(child: CircularProgressIndicator());
             }
-            if (_error != null) {
-              return _message(
-                isDark,
+            if (_prayer.locationIssue != LocationIssue.none) {
+              return Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      LocationIssueCard(
+                        issue: _prayer.locationIssue,
+                        message: _prayer.locationMessage ?? '',
+                        loading: _prayer.loading,
+                        onPrimary: () => _onLocationPrimary(_prayer.locationIssue),
+                        onPickCity: _pickCity,
+                        isDark: isDark,
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'المساجد القريبة بتتحسب من موقعك، فمحتاجين الموقع الأول.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: AppText.ui,
+                          fontSize: 11,
+                          height: 1.7,
+                          color: isDark ? const Color(0xFFB9C7C0) : AppPalette.inkSoft,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
+            if (_failure != null) {
+              final failure = _failure!;
+              return MosqueStatusView(
+                isDark: isDark,
                 icon: Icons.cloud_off,
-                title: 'تعذّر جلب المساجد',
-                body: '$_error\nجرّب تاني، ولو المشكلة مستمرة يبقى خدمة الخرائط مش متاحة دلوقتي.',
-                action: _load,
+                title: failure == MosqueFailure.noLocation
+                    ? 'محتاجين موقعك'
+                    : 'الخدمة مش متاحة الآن',
+                body: failure == MosqueFailure.noLocation
+                    ? 'فعّل إذن الموقع أو اختار مدينتك، وبعدها جرّب تاني.'
+                    : 'خدمة الخرائط مش بترد دلوقتي. جرّب تاني بعد شوية.',
+                onAction: _load,
               );
             }
             final mosques = _mosques ?? const <Mosque>[];
             if (mosques.isEmpty) {
-              return _message(
-                isDark,
+              return MosqueStatusView(
+                isDark: isDark,
                 icon: Icons.location_searching,
                 title: 'مفيش مساجد مسجّلة حولك',
                 body: 'OpenStreetMap ما فيهاش مساجد مسجّلة في نطاق 2.5 كم من موقعك. '
                     'ده نقص في بيانات الخريطة، مش معناها إن مفيش مساجد.',
-                action: _load,
+                onAction: _load,
               );
             }
             return ListView.separated(
@@ -211,52 +295,4 @@ class _MosquesScreenState extends State<MosquesScreen> {
     );
   }
 
-  Widget _message(
-    bool isDark, {
-    required IconData icon,
-    required String title,
-    required String body,
-    required VoidCallback action,
-  }) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 42, color: isDark ? AppPalette.gold : AppPalette.green),
-            const SizedBox(height: 14),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: AppText.ui,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: isDark ? AppPalette.paper : AppPalette.green,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              body,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: AppText.ui,
-                fontSize: 12,
-                height: 1.7,
-                color: isDark ? const Color(0xFFB9C7C0) : AppPalette.inkSoft,
-              ),
-            ),
-            const SizedBox(height: 18),
-            FilledButton.icon(
-              onPressed: action,
-              icon: const Icon(Icons.refresh),
-              label: const Text('إعادة المحاولة',
-                  style: TextStyle(fontFamily: AppText.ui)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
