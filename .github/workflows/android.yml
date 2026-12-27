@@ -89,3 +89,18 @@ jobs:
           name: نسخة تجريبية ${{ github.run_number }}
           body_path: size-report.md
           files: out/*.apk
+
+      # قاعدة المستخدم: بعد كل بناء يفضل آخر نسختين بس — الباقي يتشال مع التاج بتاعه.
+      - name: Prune old releases (keep newest two)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          gh release list --limit 100 --json tagName --jq '.[].tagName' \
+            | tail -n +3 \
+            | while read -r tag; do
+                [ -z "$tag" ] && continue
+                echo "pruning $tag"
+                gh release delete "$tag" --yes --cleanup-tag || echo "could not prune $tag"
+              done
