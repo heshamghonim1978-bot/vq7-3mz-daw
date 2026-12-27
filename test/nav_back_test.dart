@@ -2,44 +2,61 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:noor_quran/core/nav.dart';
 
-void main() {
-  testWidgets('الرجوع من شاشة داخل قسم يرجع للرئيسية لا لقائمة القسم',
-      (tester) async {
-    var homeRequests = 0;
-    void listener() => homeRequests++;
-    homeTabRequest.addListener(listener);
-    addTearDown(() => homeTabRequest.removeListener(listener));
+/// شاشة قسم: جذر القسم اللي بيتفتح من الشبكة.
+class _Section extends StatelessWidget {
+  const _Section();
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('قسم')),
+        body: Center(
+          child: TextButton(
+            onPressed: () => Navigator.of(context).push(
+              noorRoute<void>(const _Chapter()),
+            ),
+            child: const Text('افتح الباب'),
+          ),
+        ),
+      );
+}
 
+class _Chapter extends StatelessWidget {
+  const _Chapter();
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('باب')),
+        body: Center(
+          child: TextButton(
+            onPressed: () => Navigator.of(context).push(
+              noorRoute<void>(const _Inside()),
+            ),
+            child: const Text('افتح شاشة جوه الباب'),
+          ),
+        ),
+      );
+}
+
+class _Inside extends StatelessWidget {
+  const _Inside();
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('شاشة جوه الباب')),
+        body: const Center(child: Text('ذكر')),
+      );
+}
+
+void main() {
+  testWidgets('الرجوع يتدرّج بالعكس: شاشة ← باب ← قسم ← الرئيسية',
+      (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: Builder(
             builder: (context) => Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('الرئيسية'),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).push(
-                      noorRoute<void>(
-                        Scaffold(
-                          appBar: AppBar(title: const Text('قسم')),
-                          body: Builder(
-                            builder: (inner) => TextButton(
-                              onPressed: () => Navigator.of(inner).push(
-                                noorRoute<void>(
-                                  const Scaffold(body: Text('شاشة أعمق')),
-                                ),
-                              ),
-                              child: const Text('أعمق'),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    child: const Text('افتح القسم'),
-                  ),
-                ],
+              child: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  noorRoute<void>(const _Section()),
+                ),
+                child: const Text('الرئيسية'),
               ),
             ),
           ),
@@ -47,21 +64,35 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('افتح القسم'));
+    // رئيسية ← قسم ← باب ← شاشة جوه الباب
+    await tester.tap(find.text('الرئيسية'));
     await tester.pumpAndSettle();
     expect(find.text('قسم'), findsOneWidget);
 
-    await tester.tap(find.text('أعمق'));
+    await tester.tap(find.text('افتح الباب'));
     await tester.pumpAndSettle();
-    expect(find.text('شاشة أعمق'), findsOneWidget);
+    expect(find.text('باب'), findsOneWidget);
 
-    // زر/إيماءة الرجوع من الشاشة الأعمق: ترجع للرئيسية مباشرة.
-    final handled = await tester.binding.handlePopRoute();
+    await tester.tap(find.text('افتح شاشة جوه الباب'));
     await tester.pumpAndSettle();
-    expect(handled, isTrue);
+    expect(find.text('شاشة جوه الباب'), findsOneWidget);
+
+    // الرجوع الأول: يرجع للباب مش للرئيسية.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('باب'), findsOneWidget);
+    expect(find.text('شاشة جوه الباب'), findsNothing);
+
+    // الرجوع التاني: لقسم.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('قسم'), findsOneWidget);
+    expect(find.text('باب'), findsNothing);
+
+    // الرجوع التالت: للرئيسية.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     expect(find.text('الرئيسية'), findsOneWidget);
     expect(find.text('قسم'), findsNothing);
-    expect(find.text('شاشة أعمق'), findsNothing);
-    expect(homeRequests, greaterThan(0));
   });
 }

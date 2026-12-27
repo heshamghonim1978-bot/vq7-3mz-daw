@@ -38,18 +38,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _connectivity.start();
     _warmUp();
     unawaited(_openTasbihIfAsked());
-    homeTabRequest.addListener(_onHomeRequested);
-  }
-
-  /// أي شاشة داخل قسم تطلب الرجوع للرئيسية: نختار تبويب الرئيسية.
-  void _onHomeRequested() {
-    if (!mounted || _index == 0) return;
-    setState(() => _index = 0);
   }
 
   @override
   void dispose() {
-    homeTabRequest.removeListener(_onHomeRequested);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -141,12 +133,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     }
     // الرجوع من أي تبويب غير الرئيسية يرجع للرئيسية، والتطبيق يُغلق فقط من
     // الرئيسية نفسها.
-    return PopScope(
-      canPop: _index == 0,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        if (_index != 0) setState(() => _index = 0);
-      },
+    return SectionRootBack(
+      atHome: _index == 0,
+      onBackToHome: () => setState(() => _index = 0),
       child: Scaffold(
         body: Column(
           children: [
