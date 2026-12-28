@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
@@ -24,7 +25,7 @@ class ChannelsScreen extends StatelessWidget {
               return Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Text(
-                  'روابط القنوات متحقق منها في 21 ديسمبر 2026. '
+                  'روابط القنوات اتعاد فحصها في 28 ديسمبر 2026. '
                   'إعادة البث داخل تطبيق تحتاج إذن كل جهة قبل النشر.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
@@ -138,28 +139,37 @@ class _ChannelPlayerScreenState extends State<ChannelPlayerScreen> {
       _initializing = true;
       _error = null;
     });
-    try {
-      final controller = VideoPlayerController.networkUrl(
-        Uri.parse(widget.channel.url),
-      );
-      await controller.initialize().timeout(const Duration(seconds: 30));
-      await controller.play();
-      if (!mounted) {
-        await controller.dispose();
+    final urls = widget.channel.playUrls;
+    for (var i = 0; i < urls.length; i++) {
+      VideoPlayerController? controller;
+      try {
+        controller = VideoPlayerController.networkUrl(Uri.parse(urls[i]));
+        await controller.initialize().timeout(const Duration(seconds: 20));
+        await controller.play();
+        if (!mounted) {
+          await controller.dispose();
+          return;
+        }
+        final old = _controller;
+        setState(() {
+          _controller = controller;
+          _initializing = false;
+        });
+        await old?.dispose();
+        debugPrint('channel ${widget.channel.id}: شغال على ${urls[i]}');
         return;
+      } catch (error) {
+        // السبب التقني في اللوج بس؛ المستخدم يشوف رسالة عربية.
+        debugPrint('channel ${widget.channel.id}: فشل ${urls[i]} — $error');
+        await controller?.dispose();
       }
-      setState(() {
-        _controller = controller;
-        _initializing = false;
-      });
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _error = 'تعذّر تشغيل ${widget.channel.name}. قد يكون البث متوقفًا '
-            'أو محجوبًا على شبكتك.\n$error';
-        _initializing = false;
-      });
     }
+    if (!mounted) return;
+    setState(() {
+      _error = 'تعذّر تشغيل ${widget.channel.name} الآن.\n'
+          'البث ممكن يكون متوقف مؤقتًا أو محجوب على شبكتك. جرّب تاني بعد شوية.';
+      _initializing = false;
+    });
   }
 
   @override

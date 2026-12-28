@@ -13,6 +13,7 @@ class QuranChannel {
     required this.url,
     required this.broadcaster,
     this.note,
+    this.altUrls = const [],
   });
 
   final int id;
@@ -21,6 +22,13 @@ class QuranChannel {
   final String url;
   final String broadcaster;
   final String? note;
+
+  /// نسخ بديلة لنفس القناة على نفس الجهة (جودات مختلفة)، بتتجرّب بالترتيب
+  /// لو الرابط الأساسي ما اشتغلش على جهاز المستخدم.
+  final List<String> altUrls;
+
+  /// كل روابط القناة بالترتيب: الأساسي ثم البدائل.
+  List<String> get playUrls => [url, ...altUrls];
 }
 
 const List<QuranChannel> kQuranChannels = [
@@ -28,21 +36,18 @@ const List<QuranChannel> kQuranChannels = [
     id: 1,
     name: 'قناة قطر للقرآن الكريم',
     country: 'قطر',
-    // مش قائمة master: الـmaster بيعلن ست نسخ، أربع منها على مسار
-    // 20000612-b بترجع 404، فمشغل أندرويد ممكن يختار نسخة ميتة ويفضل واقف.
-    // الرابط ده قائمة وسائط مباشرة متحقق منها (200 + مقاطع 10 ثواني).
+    // كل الروابط دي على شبكة أكاماي الرسمية للمؤسسة القطرية للإعلام، ونفس
+    // القناة بالظبط بجودات مختلفة. مسار 20000612-b اللي بيعلنه الـmaster
+    // بترجع نسخه 404، فمش بنستخدمه ومش بنستخدم الـmaster نفسه (ممكن يختار
+    // نسخة ميتة ويفضل واقف) — بنجرّب الجودات واحدة ورا التانية.
     url: 'https://qatartv.akamaized.net/hls/live/20000612/qtvquran/master480p.m3u8',
+    altUrls: [
+      'https://qatartv.akamaized.net/hls/live/20000612/qtvquran/master360p.m3u8',
+      'https://qatartv.akamaized.net/hls/live/20000612/qtvquran/master576p.m3u8',
+      'https://qatartv.akamaized.net/hls/live/20000612/qtvquran/master720p.m3u8',
+    ],
     broadcaster: 'المؤسسة القطرية للإعلام (تلفزيون قطر)',
-    note: 'بث رسمي عبر شبكة أكاماي — قائمة 480p مباشرة',
-  ),
-  QuranChannel(
-    id: 2,
-    name: 'إذاعة القرآن الكريم المصرية — بث مرئي',
-    country: 'مصر',
-    url:
-        'https://service.webvideocore.net/CL1olYogIrDwvwqiIKK7eCxOS4PStqG9DuEjAr2ZjZQtvS3d4y9r0cvRhvS17SGN/a_7a4vuubc6mo8.m3u8',
-    broadcaster: 'الهيئة الوطنية للإعلام',
-    note: 'بث مرئي رسمي من موقع الإذاعة misrquran.gov.eg — نفس الإذاعة الصوتية بجانبها',
+    note: 'بث رسمي عبر شبكة أكاماي — أربع جودات، والمشغل بيجرّبها بالترتيب',
   ),
   QuranChannel(
     id: 3,

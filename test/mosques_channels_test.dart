@@ -39,17 +39,39 @@ void main() {
 
   group('قنوات القرآن', () {
     test('سبع قنوات بمعرّفات فريدة وروابط https', () {
-      expect(kQuranChannels.length, 7);
-      expect(kQuranChannels.map((c) => c.id).toSet().length, 7);
+      expect(kQuranChannels.length, 6);
+      expect(kQuranChannels.map((c) => c.id).toSet().length,
+          kQuranChannels.length);
       // ممنوع أي بث شيعي: قناة كربلاء (العتبة الحسينية) اتشالت
       for (final channel in kQuranChannels) {
         expect(channel.url.contains('ktvlive'), isFalse, reason: channel.name);
         expect(channel.url.contains('karbala'), isFalse, reason: channel.name);
       }
       for (final channel in kQuranChannels) {
-        expect(channel.url, startsWith('https://'));
+        for (final url in channel.playUrls) {
+          expect(url, startsWith('https://'), reason: channel.name);
+        }
         expect(channel.name.trim(), isNotEmpty);
       }
+    });
+
+    test('قناة قطر: أربع جودات رسمية على أكاماي من غير مسار 20000612-b', () {
+      final qatar = kQuranChannels.firstWhere((c) => c.id == 1);
+      expect(qatar.playUrls.length, 4);
+      for (final url in qatar.playUrls) {
+        expect(url, startsWith('https://qatartv.akamaized.net/hls/live/20000612/'));
+        expect(url.contains('20000612-b'), isFalse);
+        expect(url, endsWith('.m3u8'));
+      }
+    });
+
+    test('قناة القرآن المصرية المرئية اتشالت ومفيش رابط webvideocore', () {
+      for (final channel in kQuranChannels) {
+        for (final url in channel.playUrls) {
+          expect(url.contains('webvideocore'), isFalse, reason: channel.name);
+        }
+      }
+      expect(kQuranChannels.any((c) => c.name.contains('المصرية')), isFalse);
     });
 
     test('كل القنوات من دول عربية فقط', () {
